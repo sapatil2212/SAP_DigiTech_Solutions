@@ -57,8 +57,6 @@ function CareersPage() {
           <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-3 py-1 rounded-full bg-slate-900/[0.04] border border-slate-900/10 text-slate-800 text-[0.7rem] sm:text-xs font-semibold tracking-wide">
             <span className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
             <span>We Are Hiring</span>
-            <span className="text-slate-300" aria-hidden="true">|</span>
-            <span className="text-slate-500 font-medium">Pune Ã‚Â· Nashik Ã‚Â· Mumbai</span>
           </div>
 
           <h1 className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1B2240] tracking-tight leading-[1.12] text-balance">
@@ -76,9 +74,6 @@ function CareersPage() {
             <li className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <Zap className="size-3.5 text-[#FF6B00]" aria-hidden="true" />
               {state === "loading" ? "Checking open rolesÃ¢â‚¬Â¦" : openRolesLabel}
-            </li>
-            <li className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
-              <MapPin className="size-3.5 text-[#FF6B00]" aria-hidden="true" /> 3 Hub Cities
             </li>
             <li className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
               <TrendingUp className="size-3.5 text-[#FF6B00]" aria-hidden="true" /> Profit Sharing
