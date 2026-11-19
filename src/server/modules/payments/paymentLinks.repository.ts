@@ -192,13 +192,16 @@ export async function deleteLink(id: string): Promise<boolean> {
 }
 
 /** Atomic `totalPaidCount + 1` on the first link matching the id or product id (newest first). */
-export async function incrementPaidCount(linkIdOrProductId: string): Promise<void> {
+export async function incrementPaidCount(
+  linkIdOrProductId: string,
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<void> {
   const key = linkIdOrProductId.toLowerCase();
-  const links = await prisma.paymentLink.findMany({
+  const links = await db.paymentLink.findMany({
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     select: { id: true, productId: true },
   });
   const link = links.find((l) => l.id.toLowerCase() === key || l.productId.toLowerCase() === key);
   if (!link) return;
-  await prisma.paymentLink.updateMany({ where: { id: link.id }, data: { totalPaidCount: { increment: 1 } } });
+  await db.paymentLink.updateMany({ where: { id: link.id }, data: { totalPaidCount: { increment: 1 } } });
 }

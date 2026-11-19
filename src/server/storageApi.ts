@@ -1,16 +1,17 @@
-import { existsSync, readFileSync } from "fs";
+import { createReadStream } from "fs";
+import { stat } from "fs/promises";
+import { Readable } from "stream";
+import { DEFAULT_PRODUCT_PAYMENT_CONFIGS, type CustomProductDetail } from "./storageManager";
+import { listPackages } from "./modules/packages/packages.repository";
+import { resolveStoragePath } from "./modules/packages/storageFiles";
+import { listSessions, recordDownload } from "./modules/downloads/sessions.repository";
 import {
-  savePackage,
-  listPackages,
-  deletePackage,
-  listSessions,
   createDownloadSession,
+  deletePackage,
   inspectToken,
-  refreshDownloadSession,
-  recordSessionDownload,
-  DEFAULT_PRODUCT_PAYMENT_CONFIGS,
-  type CustomProductDetail,
-} from "./storageManager";
+  savePackage,
+} from "./modules/downloads/downloads.service";
+import { completePayment } from "./modules/payments/payments.service";
 import {
   listCustomProducts,
   saveCustomProduct,
@@ -24,7 +25,6 @@ import {
   createLink,
   getLinkById,
   deleteLink,
-  incrementPaidCount,
   ensureSeeded,
 } from "./modules/payments/paymentLinks.repository";
 import { sendCustomerDownloadEmail, sendAdminPurchaseNotificationEmail } from "./emailService";
@@ -262,10 +262,13 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         customerPhone,
         customerAddress,
         linkId,
-        amount,
       } = body;
 
-      if (!customerName || !customerEmail || !customerPhone || !customerAddress) {
+      if (
+        ![customerName, customerEmail, customerPhone, customerAddress].every(
+          (v) => typeof v === "string" && v.trim(),
+        )
+      ) {
         return new Response(
           JSON.stringify({
             error: "All customer billing fields (name, email, phone, address) are strictly mandatory.",
@@ -274,23 +277,34 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         );
       }
 
-      // Generate a secure 5-minute expiring download session
-      const session = createDownloadSession({
-        productId: productId || "briefvault",
-        productName: productName || productId || "SaaS Product",
-        customerName: customerName.trim(),
-        customerEmail: customerEmail.trim(),
-        customerPhone: customerPhone.trim(),
-        customerAddress: customerAddress.trim(),
-        paymentId: paymentId || "manual_test",
-        amount: amount ? Number(amount) : undefined,
-        validityMinutes: 5,
+      // Verify the Razorpay payment BEFORE any session exists; idempotent per payment id.
+      const result = await completePayment({
+        paymentId,
+        orderId,
+        signature,
+        productId,
+        productName,
+        customerName,
+        customerEmail,
+        customerPhone,
+        customerAddress,
+        linkId,
       });
+      if (!result.ok) {
+        return new Response(JSON.stringify({ error: result.error }), {
+          status: result.status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const session = result.session;
+      const amount = result.amountRupees;
 
       const origin = url.origin || "https://sapdigitechsolutions.in";
       const downloadPortalUrl = `${origin}/download/${session.sessionToken}`;
       const directDownloadUrl = `${origin}/api/download/${session.sessionToken}`;
 
+      // Emails go out once per payment; a replayed request only returns the existing session.
+      if (!result.replay) {
       // Asynchronously trigger customer email with 5-minute link
       sendCustomerDownloadEmail({
         customerEmail: session.customerEmail,
@@ -321,11 +335,6 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         console.error("Async admin purchase email alert error:", adminEmailErr);
       });
 
-      // Record payment usage against unique payment link if present
-      try {
-        await incrementPaidCount(linkId || productId || "briefvault");
-      } catch (linkErr) {
-        console.warn("Failed recording payment link usage:", linkErr);
       }
 
       return new Response(
@@ -335,7 +344,9 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
           portalUrl: downloadPortalUrl,
           downloadUrl: directDownloadUrl,
           expiresAt: session.expiresAt,
-          remainingSeconds: 300,
+          remainingSeconds: result.replay
+            ? Math.max(0, Math.floor((session.expiresAt - Date.now()) / 1000))
+            : 300,
           customerEmail: session.customerEmail,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -352,7 +363,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1a. Admin Customer Purchases / Sessions List: GET /api/admin/sessions or GET /api/admin/orders
   if ((pathname === "/api/admin/sessions" || pathname === "/api/admin/orders") && request.method === "GET") {
     try {
-      const sessions = listSessions();
+      const sessions = await listSessions();
       return new Response(JSON.stringify({ success: true, sessions }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -476,9 +487,9 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
     try {
       const formData = await request.formData();
       const file = formData.get("file") as File | null;
-      const productId = (formData.get("productId") as string) || "product";
-      const productName = (formData.get("productName") as string) || productId;
-      const version = (formData.get("version") as string) || "v1.0.0";
+      const productId = ((formData.get("productId") as string) || "product").slice(0, 100);
+      const productName = ((formData.get("productName") as string) || productId).slice(0, 150);
+      const version = ((formData.get("version") as string) || "v1.0.0").slice(0, 30);
 
       if (!file || !(file instanceof File) || file.size === 0) {
         return new Response(
@@ -487,12 +498,12 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         );
       }
 
-      const originalFileName = file.name || `${productId}.bin`;
+      const originalFileName = (file.name || `${productId}.bin`).slice(0, 255);
 
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      const pkg = savePackage({
+      const pkg = await savePackage({
         buffer,
         originalFileName,
         productId,
@@ -501,7 +512,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
       });
 
       // Also create a default 5-minute session for instant testing
-      const session = createDownloadSession({
+      const session = await createDownloadSession({
         productId,
         productName,
         customerName: "Admin User",
@@ -528,7 +539,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 4. List all packages: GET /api/admin/files
   if (pathname === "/api/admin/files" && request.method === "GET") {
     try {
-      const files = listPackages();
+      const files = await listPackages();
       return new Response(
         JSON.stringify({ success: true, files }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -551,7 +562,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
       );
     }
 
-    const success = deletePackage(token);
+    const success = await deletePackage(token);
     return new Response(
       JSON.stringify({ success }),
       { status: success ? 200 : 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -561,7 +572,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 6. Public Package & Expiration Metadata: GET /api/package-info/:token
   if (pathname.startsWith("/api/package-info/") && request.method === "GET") {
     const token = pathname.replace("/api/package-info/", "").trim();
-    const inspection = inspectToken(token);
+    const inspection = await inspectToken(token);
 
     if (!inspection) {
       return new Response(
@@ -598,12 +609,14 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
     );
   }
 
-  // 7. Secure 5-Minute Enforced Streaming Download: GET /api/download/:token
-  if (pathname.startsWith("/api/download/") && request.method === "GET") {
+  // 7. Secure 5-Minute Enforced Streaming Download: GET|HEAD /api/download/:token
+  if (pathname.startsWith("/api/download/") && (request.method === "GET" || request.method === "HEAD")) {
     const token = pathname.replace("/api/download/", "").trim();
-    const inspection = inspectToken(token);
+    const inspection = await inspectToken(token);
+    const filePath = inspection ? resolveStoragePath(inspection.pkg.storageFileName) : null;
+    const fileStat = filePath ? await stat(filePath).catch(() => null) : null;
 
-    if (!inspection || !existsSync(inspection.pkg.storagePath)) {
+    if (!inspection || !filePath || !fileStat?.isFile()) {
       return new Response("File archive not found or invalid token", {
         status: 404,
         headers: { "Content-Type": "text/plain" },
@@ -625,21 +638,23 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
     }
 
     try {
-      // Record download and increment counter
-      recordSessionDownload(inspection.session.sessionToken);
+      // ASCII-safe fallback name plus RFC 5987 name; quotes and control characters never reach the header.
+      const asciiName = inspection.pkg.fileName.replace(/[^\x20-\x7E]|["\\]/g, "_");
+      const headers = {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(inspection.pkg.fileName)}`,
+        "Content-Length": fileStat.size.toString(),
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+      };
 
-      const fileBuffer = readFileSync(inspection.pkg.storagePath);
-      const safeFilename = encodeURIComponent(inspection.pkg.fileName);
+      if (request.method === "HEAD") {
+        return new Response(null, { status: 200, headers });
+      }
 
-      return new Response(fileBuffer, {
-        status: 200,
-        headers: {
-          "Content-Type": "application/zip",
-          "Content-Disposition": `attachment; filename="${inspection.pkg.fileName}"; filename*=UTF-8''${safeFilename}`,
-          "Content-Length": fileBuffer.length.toString(),
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-        },
-      });
+      // Count the download (atomic increments), then stream from disk without buffering the file.
+      await recordDownload(inspection.session.sessionToken);
+      const body = Readable.toWeb(createReadStream(filePath)) as unknown as ReadableStream<Uint8Array>;
+      return new Response(body, { status: 200, headers });
     } catch (err) {
       console.error("❌ Failed streaming zip download:", err);
       return new Response("Internal error streaming file download", {

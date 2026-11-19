@@ -238,8 +238,15 @@ export async function handleRazorpayWebhook(request: Request): Promise<Response>
         );
       }
       console.log(" Razorpay webhook signature verified successfully.");
+    } else if (process.env.NODE_ENV === "production") {
+      // Fail closed: never process unsigned payloads in production.
+      console.error("❌ Razorpay webhook rejected: no webhook secret configured in production.");
+      return new Response(JSON.stringify({ error: "Webhook is not configured" }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     } else {
-      console.warn("⚠️ RAZORPAY_WEBHOOK_SECRET not set; processing without signature verification.");
+      console.warn("⚠️ RAZORPAY_WEBHOOK_SECRET not set; processing without signature verification (non-production only).");
     }
 
     const payload = JSON.parse(rawBody);

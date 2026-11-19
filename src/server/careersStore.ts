@@ -12,7 +12,6 @@ import {
 } from "../lib/careersSchemas";
 
 export type { ApplicationStatus };
-export type { ApplicationStatus };
 export type JobStatus = "draft" | "published";
 
 export interface Job {
