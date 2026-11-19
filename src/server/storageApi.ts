@@ -11,7 +11,8 @@ import {
   inspectToken,
   savePackage,
 } from "./modules/downloads/downloads.service";
-import { completePayment } from "./modules/payments/payments.service";
+import { z } from "zod";
+import { completePayment, createPaymentOrder } from "./modules/payments/payments.service";
 import {
   listCustomProducts,
   saveCustomProduct,
@@ -39,6 +40,32 @@ const corsHeaders = {
   "Pragma": "no-cache",
   "Expires": "0",
 };
+
+// ───────────── payment order throttle (per IP, in memory) ─────────────
+const ORDER_WINDOW_MS = 10 * 60 * 1000;
+const ORDER_MAX_PER_WINDOW = 20;
+const ORDER_MAP_CAP = 10_000;
+const orderHits = new Map<string, number[]>();
+
+function orderRetryAfter(request: Request): number {
+  if (orderHits.size > ORDER_MAP_CAP) orderHits.clear();
+  const ip = (request.headers.get("x-forwarded-for")?.split(",")[0] || "").trim().slice(0, 64) || "unknown";
+  const now = Date.now();
+  const arr = (orderHits.get(ip) || []).filter((t) => now - t < ORDER_WINDOW_MS);
+  if (arr.length >= ORDER_MAX_PER_WINDOW) {
+    orderHits.set(ip, arr);
+    return Math.ceil((arr[0] + ORDER_WINDOW_MS - now) / 1000);
+  }
+  arr.push(now);
+  orderHits.set(ip, arr);
+  return 0;
+}
+
+// Amounts are never accepted from the client: only the purchase identifier is read.
+const createOrderSchema = z.object({
+  linkId: z.string().trim().min(1).max(100).optional(),
+  productId: z.string().trim().min(1).max(100).optional(),
+});
 
 /**
  * Handle incoming storage, payment fulfillment, and expiring download API requests
@@ -245,6 +272,47 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  }
+
+  // 0. Create a server-side Razorpay order: POST /api/payment/order
+  if (pathname === "/api/payment/order" && request.method === "POST") {
+    const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
+    const retry = orderRetryAfter(request);
+    if (retry > 0) {
+      return new Response(JSON.stringify({ error: "Too many payment attempts. Please try again shortly." }), {
+        status: 429,
+        headers: { ...jsonHeaders, "Retry-After": String(retry) },
+      });
+    }
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400, headers: jsonHeaders });
+    }
+    const parsed = createOrderSchema.safeParse(body);
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "A valid payment link or product id is required." }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
+    }
+    try {
+      const result = await createPaymentOrder(parsed.data);
+      if (!result.ok) {
+        return new Response(JSON.stringify({ error: result.error }), { status: result.status, headers: jsonHeaders });
+      }
+      return new Response(
+        JSON.stringify({ orderId: result.orderId, amount: result.amount, currency: result.currency, keyId: result.keyId }),
+        { status: 200, headers: jsonHeaders },
+      );
+    } catch (err) {
+      console.error("Payment order creation failed:", err instanceof Error ? err.name : "error");
+      return new Response(JSON.stringify({ error: "Could not start the payment. Please try again." }), {
+        status: 502,
+        headers: jsonHeaders,
+      });
+    }
   }
 
   // 1. Payment Completion & 5-Minute Link Generation: POST /api/payment/complete

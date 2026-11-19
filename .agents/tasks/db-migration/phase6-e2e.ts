@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, existsSync, readdirSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes, createHash, createHmac } from "node:crypto";
+import { createServer } from "node:http";
 
 const results: [string, boolean, string][] = [];
 const check = (name: string, ok: boolean, info = "") => {
@@ -27,7 +28,35 @@ const ids = {
   links: [] as string[],
   products: [] as string[],
   overrides: [] as string[],
+  orders: [] as string[],
+  payments: [] as string[],
 };
+
+// Loopback Razorpay mock (Orders + Payments APIs). The server under test is pointed at it with
+// RAZORPAY_API_BASE; no real Razorpay call and no real payment is ever made.
+const mock = {
+  orders: [] as { body: any; auth: string }[],
+  payments: new Map<string, Record<string, unknown>>(),
+};
+const mockServer = createServer((req, res) => {
+  const chunks: Buffer[] = [];
+  req.on("data", (c) => chunks.push(c));
+  req.on("end", () => {
+    const send = (code: number, obj: unknown) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); };
+    const url = req.url || "";
+    if (req.method === "POST" && url === "/orders") {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+      mock.orders.push({ body, auth: String(req.headers.authorization || "") });
+      return send(200, { id: `order_E2E${randomBytes(6).toString("hex")}`, amount: body.amount, currency: body.currency, receipt: body.receipt, status: "created" });
+    }
+    const m = /^\/payments\/([^/?]+)/.exec(url);
+    if (req.method === "GET" && m) {
+      const pay = mock.payments.get(decodeURIComponent(m[1]));
+      return pay ? send(200, pay) : send(404, { error: { description: "not found" } });
+    }
+    send(404, {});
+  });
+});
 
 let defaultsBeforeN = -1;
 const minimalPdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n", "latin1");
@@ -40,11 +69,14 @@ async function main() {
   const email = `e2e-admin-${randomBytes(3).toString("hex")}@example.test`;
   const pass = randomBytes(12).toString("hex");
   defaultsBeforeN = await prisma.paymentLink.count();
+  await new Promise<void>((r) => mockServer.listen(0, "127.0.0.1", () => r()));
+  const mockPort = (mockServer.address() as { port: number }).port;
   const child: ChildProcess = spawn(process.execPath, [join(process.cwd(), ".output/server/index.mjs")], {
     env: {
       ...process.env,
       PORT: String(port),
       NODE_ENV: "production",
+      RAZORPAY_API_BASE: `http://127.0.0.1:${mockPort}`,
       CODE_STORAGE_PATH: storage,
       SUPER_ADMIN_EMAIL: email,
       SUPER_ADMIN_PASS: pass,
@@ -218,25 +250,160 @@ async function main() {
     const afterSess = await prisma.downloadSession.findUnique({ where: { sessionToken: upj.initialSessionToken } });
     check("download counted exactly once", afterSess?.downloadCount === 1);
 
-    // ---- H. payment/complete + webhook
-    const cust = { customerName: `${TAG} Buyer`, customerEmail: "e2e-buyer@example.test", customerPhone: "9999999999", customerAddress: `${TAG} address` };
-    const pay = (extra: Record<string, unknown>) => api("/api/payment/complete", jsonInit({ productId: prodId, ...cust, ...extra }), false);
-    const sBefore = await prisma.downloadSession.count({ where: { productId: prodId } });
-    check("complete: manual_test rejected", (await pay({ paymentId: "manual_test" })).status === 400);
-    const fakePay = `pay_E2E${randomBytes(5).toString("hex")}`;
-    const rFake = await pay({ paymentId: fakePay });
-    check("complete: nonexistent payment rejected (402/502)", rFake.status === 402 || rFake.status === 502, String(rFake.status));
-    check("complete: invalid signature rejected 400", (await pay({ paymentId: fakePay, orderId: "order_E2E123456", signature: "deadbeef" })).status === 400);
+    // ---- H. payment order + payment/complete (Razorpay is mocked on loopback; no real payment is made)
     const keySecret = getEnvVar("RAZORPAY_KEY_SECRET");
-    if (keySecret) {
-      // Validly formed HMAC for order|payment, but the payment does not exist at Razorpay -> still rejected.
-      const goodSig = createHmac("sha256", keySecret).update(`order_E2E123456|${fakePay}`).digest("hex");
-      const rGood = await pay({ paymentId: fakePay, orderId: "order_E2E123456", signature: goodSig });
-      check("complete: valid HMAC but unknown payment still rejected (no session)", rGood.status === 402 || rGood.status === 502, String(rGood.status));
+    const keyId = getEnvVar("RAZORPAY_KEY_ID");
+    const sign = (orderId: string, payId: string) => createHmac("sha256", keySecret).update(`${orderId}|${payId}`).digest("hex");
+    const rid = () => randomBytes(5).toString("hex");
+    const mkLink = async (suffix: string, amount: number) => {
+      const r = await api("/api/admin/payment-links", jsonInit({ productId: `${tag}${suffix}`, productName: `${TAG} Pay${suffix}`, amount, clientName: `${TAG} Client`, validityDays: 2 }));
+      const j = (await r.json()) as any;
+      if (j.link?.id) ids.links.push(j.link.id);
+      return j.link as { id: string; productId: string; amount: number };
+    };
+    const linkA = await mkLink("-a", 777);
+    const linkB = await mkLink("-b", 777); // same amount, different product: the reuse attack
+    check("H: test links created", !!linkA?.id && !!linkB?.id && linkA.id !== linkB.id);
+    const cust = { customerName: `${TAG} Buyer`, customerEmail: "e2e-buyer@example.test", customerPhone: "9999999999", customerAddress: `${TAG} address` };
+    const complete = (extra: Record<string, unknown>) => api("/api/payment/complete", jsonInit({ ...cust, ...extra }), false);
+    const newOrder = async (link: { id: string }, extra: Record<string, unknown> = {}) => {
+      const r = await api("/api/payment/order", jsonInit({ linkId: link.id, ...extra }), false);
+      const j = (await r.json()) as any;
+      return { status: r.status, j };
+    };
+    const capture = (payId: string, orderId: string, over: Record<string, unknown> = {}) =>
+      mock.payments.set(payId, { id: payId, status: "captured", amount: 77700, currency: "INR", order_id: orderId, ...over });
+    const payRows = (payId: string) => prisma.payment.count({ where: { razorpayPaymentId: payId } });
+    const sBefore = await prisma.downloadSession.count({ where: { productId: { in: [linkA.productId, linkB.productId] } } });
+
+    // order creation: server price wins over a client-supplied amount
+    const oA = await newOrder(linkA, { amount: 1, amountPaise: 100 });
+    if (oA.j.orderId) ids.orders.push(oA.j.orderId);
+    check("order: 200, amount = server price in paise (client amount ignored)", oA.status === 200 && oA.j.amount === 77700 && oA.j.currency === "INR" && /^order_/.test(oA.j.orderId), `${oA.status} ${oA.j.amount}`);
+    check("order: keyId is the public key id and no secret is returned", oA.j.keyId === keyId && !JSON.stringify(oA.j).includes(keySecret));
+    const reqA = mock.orders[mock.orders.length - 1];
+    check("order: Razorpay request = server amount, INR, receipt <= 40, notes {link_id, product_id}, basic auth",
+      reqA?.body.amount === 77700 && reqA.body.currency === "INR" && String(reqA.body.receipt).length <= 40 && reqA.body.notes?.link_id === linkA.id && reqA.body.notes?.product_id === linkA.productId && /^Basic /.test(reqA.auth),
+      JSON.stringify({ r: String(reqA?.body.receipt).length }));
+    const rowA = await prisma.paymentOrder.findUnique({ where: { razorpayOrderId: oA.j.orderId } });
+    check("order: persisted created/INR/amountPaise/link/product", rowA?.status === "created" && rowA.amountPaise === 77700 && rowA.currency === "INR" && rowA.linkId === linkA.id && rowA.productId === linkA.productId && rowA.paidAt === null && rowA.razorpayPaymentId === null);
+    const oB = await newOrder(linkB);
+    if (oB.j.orderId) ids.orders.push(oB.j.orderId);
+    check("order: second link order 200", oB.status === 200 && oB.j.amount === 77700);
+    const oBad = await api("/api/payment/order", jsonInit({ linkId: 123 }), false);
+    check("order: invalid input 400", oBad.status === 400);
+    const oBadJson = await api("/api/payment/order", { method: "POST", headers: { "content-type": "application/json" }, body: "{nope" }, false);
+    check("order: malformed JSON 400", oBadJson.status === 400);
+
+    // complete: mandatory orderId + signature
+    const pMiss = `pay_E2E${rid()}`;
+    capture(pMiss, oA.j.orderId);
+    const rNoSig = await complete({ paymentId: pMiss, orderId: oA.j.orderId, linkId: linkA.id });
+    const rNoOrd = await complete({ paymentId: pMiss, signature: sign(oA.j.orderId, pMiss), linkId: linkA.id });
+    const rNeither = await complete({ paymentId: pMiss, linkId: linkA.id });
+    check("complete: missing signature / orderId / both rejected 400", rNoSig.status === 400 && rNoOrd.status === 400 && rNeither.status === 400, `${rNoSig.status}/${rNoOrd.status}/${rNeither.status}`);
+    check("complete: missing-field message is clear", /order id and payment signature are required/i.test(((await rNoSig.json()) as any).error || ""));
+    check("complete: manual_test rejected", (await complete({ paymentId: "manual_test", orderId: oA.j.orderId, signature: "x" })).status === 400);
+    const rBadSig = await complete({ paymentId: pMiss, orderId: oA.j.orderId, signature: "deadbeef", linkId: linkA.id });
+    check("complete: bad signature rejected 400", rBadSig.status === 400);
+    const rWrongSecret = await complete({ paymentId: pMiss, orderId: oA.j.orderId, signature: createHmac("sha256", "not-the-secret").update(`${oA.j.orderId}|${pMiss}`).digest("hex"), linkId: linkA.id });
+    check("complete: HMAC with wrong secret rejected 400", rWrongSecret.status === 400);
+
+    // order never created by the server
+    const fakeOrd = `order_E2E${rid()}`;
+    const pUnk = `pay_E2E${rid()}`;
+    capture(pUnk, fakeOrd);
+    const rUnk = await complete({ paymentId: pUnk, orderId: fakeOrd, signature: sign(fakeOrd, pUnk), linkId: linkA.id });
+    check("complete: validly signed but unknown order rejected 400", rUnk.status === 400);
+
+    // order for link B cannot fulfil link A (same amount, same captured payment)
+    const pX = `pay_E2E${rid()}`;
+    capture(pX, oB.j.orderId);
+    const rCross = await complete({ paymentId: pX, orderId: oB.j.orderId, signature: sign(oB.j.orderId, pX), linkId: linkA.id });
+    check("complete: order of another link/product rejected (400)", rCross.status === 400, String(rCross.status));
+    const rCross2 = await complete({ paymentId: pX, orderId: oB.j.orderId, signature: sign(oB.j.orderId, pX), productId: linkA.productId });
+    check("complete: order of another product (productId only) rejected", rCross2.status === 400 || rCross2.status === 404, String(rCross2.status));
+    check("complete: rejected cross-product attempt left order B unused", (await prisma.paymentOrder.findUnique({ where: { razorpayOrderId: oB.j.orderId } }))?.status === "created");
+
+    // Razorpay-side checks
+    const pOrd = `pay_E2E${rid()}`;
+    capture(pOrd, `order_E2E${rid()}`); // payment belongs to a different order
+    check("complete: payment.order_id differs from signed order rejected 400", (await complete({ paymentId: pOrd, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pOrd), linkId: linkA.id })).status === 400);
+    const pAmt = `pay_E2E${rid()}`;
+    capture(pAmt, oA.j.orderId, { amount: 100 });
+    check("complete: amount mismatch rejected 402", (await complete({ paymentId: pAmt, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pAmt), linkId: linkA.id })).status === 402);
+    const pCur = `pay_E2E${rid()}`;
+    capture(pCur, oA.j.orderId, { currency: "USD" });
+    check("complete: currency mismatch rejected 402", (await complete({ paymentId: pCur, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pCur), linkId: linkA.id })).status === 402);
+    const pCre = `pay_E2E${rid()}`;
+    capture(pCre, oA.j.orderId, { status: "created" });
+    check("complete: not captured rejected 402", (await complete({ paymentId: pCre, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pCre), linkId: linkA.id })).status === 402);
+    const pNf = `pay_E2E${rid()}`;
+    check("complete: payment unknown to Razorpay rejected 402", (await complete({ paymentId: pNf, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pNf), linkId: linkA.id })).status === 402);
+    const sMid = await prisma.downloadSession.count({ where: { productId: { in: [linkA.productId, linkB.productId] } } });
+    const rowsMid = (await Promise.all([pMiss, pUnk, pX, pOrd, pAmt, pCur, pCre, pNf].map(payRows))).reduce((a, b) => a + b, 0);
+    check("complete: all rejections created no payment row and no session", rowsMid === 0 && sMid === sBefore);
+    check("complete: order A still unused after rejections", (await prisma.paymentOrder.findUnique({ where: { razorpayOrderId: oA.j.orderId } }))?.status === "created");
+
+    // success path
+    const linkBefore = await prisma.paymentLink.findUnique({ where: { id: linkA.id } });
+    const pOk = `pay_E2E${rid()}`;
+    capture(pOk, oA.j.orderId);
+    const okBody = { paymentId: pOk, orderId: oA.j.orderId, signature: sign(oA.j.orderId, pOk), linkId: linkA.id, productId: linkA.productId };
+    const rOk = await complete(okBody);
+    const okJ = (await rOk.json()) as any;
+    if (okJ.token) ids.sessions.push(okJ.token);
+    check("complete: correctly signed + captured payment succeeds (200, contract keys)", rOk.status === 200 && okJ.success === true && !!okJ.token && !!okJ.portalUrl && !!okJ.downloadUrl && typeof okJ.expiresAt === "number", `${rOk.status} ${Object.keys(okJ).join(",")}`);
+    const oAfter = await prisma.paymentOrder.findUnique({ where: { razorpayOrderId: oA.j.orderId } });
+    const payRow = await prisma.payment.findUnique({ where: { razorpayPaymentId: pOk } });
+    const sesRow = okJ.token ? await prisma.downloadSession.findUnique({ where: { sessionToken: okJ.token } }) : null;
+    const linkAfter = await prisma.paymentLink.findUnique({ where: { id: linkA.id } });
+    if (sesRow?.packageToken) ids.packages.push(sesRow.packageToken);
+    check("complete: order marked paid with payment id + paidAt", oAfter?.status === "paid" && oAfter.razorpayPaymentId === pOk && !!oAfter.paidAt);
+    check("complete: payment row (order id, amount 777, session) and session row created", payRow?.orderId === oA.j.orderId && payRow.amount === 777 && payRow.sessionToken === okJ.token && sesRow?.paymentId === pOk && sesRow.amount === 777);
+    check("complete: link totalPaidCount incremented once", (linkAfter?.totalPaidCount ?? -1) === (linkBefore?.totalPaidCount ?? -2) + 1);
+    // replay / idempotency
+    const rRep = await complete(okBody);
+    const repJ = (await rRep.json()) as any;
+    check("complete: replay (same payment, same email) returns the same session", rRep.status === 200 && repJ.token === okJ.token);
+    check("complete: replay did not increment the counter", (await prisma.paymentLink.findUnique({ where: { id: linkA.id } }))?.totalPaidCount === linkAfter?.totalPaidCount);
+    const rRepOther = await complete({ ...okBody, customerEmail: "someone-else@example.test" });
+    check("complete: replay with a different email 409", rRepOther.status === 409);
+    // reused order with a new payment id
+    const pReuse = `pay_E2E${rid()}`;
+    capture(pReuse, oA.j.orderId);
+    const rReuse = await complete({ ...okBody, paymentId: pReuse, signature: sign(oA.j.orderId, pReuse) });
+    check("complete: already-used order rejected 409 with a second payment id", rReuse.status === 409 && (await payRows(pReuse)) === 0, String(rReuse.status));
+
+    // concurrent completes on one order: exactly one wins
+    const oC = await newOrder(linkB);
+    if (oC.j.orderId) ids.orders.push(oC.j.orderId);
+    const pC1 = `pay_E2E${rid()}`;
+    const pC2 = `pay_E2E${rid()}`;
+    capture(pC1, oC.j.orderId);
+    capture(pC2, oC.j.orderId);
+    const race = await Promise.all(
+      [pC1, pC2].map((pid) => complete({ paymentId: pid, orderId: oC.j.orderId, signature: sign(oC.j.orderId, pid), linkId: linkB.id, productId: linkB.productId })),
+    );
+    const raceJ = await Promise.all(race.map((r) => r.json() as Promise<any>));
+    for (const j of raceJ) if (j.token) ids.sessions.push(j.token);
+    const wins = race.filter((r) => r.status === 200).length;
+    const cRows = (await payRows(pC1)) + (await payRows(pC2));
+    check("complete: concurrent completes on one order -> one 200, one 409, one payment row", wins === 1 && race.filter((r) => r.status === 409).length === 1 && cRows === 1, race.map((r) => r.status).join("/"));
+    for (const j of raceJ) {
+      if (!j.token) continue;
+      const s = await prisma.downloadSession.findUnique({ where: { sessionToken: j.token } });
+      if (s?.packageToken) ids.packages.push(s.packageToken);
     }
-    const sAfter = await prisma.downloadSession.count({ where: { productId: prodId } });
-    const pRows = await prisma.payment.count({ where: { razorpayPaymentId: fakePay } });
-    check("complete: rejections created no payment row, no new session", pRows === 0 && sAfter === sBefore);
+    ids.payments.push(pOk, pC1, pC2);
+
+    // per-IP throttle (own forwarded-for bucket)
+    const throttled: number[] = [];
+    for (let i = 0; i < 25; i++) {
+      const r = await fetch(`${B}/api/payment/order`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.77" }, body: JSON.stringify({ linkId: 1 }) });
+      throttled.push(r.status);
+    }
+    check("order: per-IP rate limit returns 429 after 20 requests", throttled.slice(0, 20).every((s) => s === 400) && throttled.slice(20).every((s) => s === 429), throttled.slice(18, 22).join(","));
 
     const hook = JSON.stringify({ event: "e2e.noop", payload: {} });
     const w1 = await fetch(`${B}/api/razorpay-webhook`, { method: "POST", body: hook });
@@ -277,6 +444,7 @@ async function main() {
     void writeFileSync;
   } finally {
     child.kill();
+    mockServer.close();
     ids.links.push(tag); // a storefront link is auto-created for the custom product id; remove it by exact id
     // ---- cleanup by exact id
     const log: string[] = [];
@@ -289,6 +457,8 @@ async function main() {
       log.push(`packages:${(await prisma.codePackage.deleteMany({ where: { token: { in: ids.packages } } })).count}`);
       log.push(`applications:${(await prisma.application.deleteMany({ where: { id: { in: ids.apps } } })).count}`);
       log.push(`jobs:${(await prisma.job.deleteMany({ where: { id: { in: ids.jobs } } })).count}`);
+      log.push(`payments:${(await prisma.payment.deleteMany({ where: { razorpayPaymentId: { in: ids.payments } } })).count}`);
+      log.push(`orders:${(await prisma.paymentOrder.deleteMany({ where: { razorpayOrderId: { in: ids.orders } } })).count}`);
       log.push(`links:${(await prisma.paymentLink.deleteMany({ where: { id: { in: ids.links } } })).count}`);
       log.push(`products:${(await prisma.customProduct.deleteMany({ where: { id: { in: ids.products } } })).count}`);
       log.push(`overrides:${(await prisma.productPriceOverride.deleteMany({ where: { productId: { in: ids.overrides } } })).count}`);
@@ -300,6 +470,7 @@ async function main() {
         prod: await prisma.customProduct.count({ where: { id: { in: ids.products } } }),
         ov: await prisma.productPriceOverride.count({ where: { productId: { in: ids.overrides } } }),
         pay: await prisma.payment.count({ where: { razorpayPaymentId: { startsWith: "pay_E2E" } } }),
+        ord: await prisma.paymentOrder.count({ where: { razorpayOrderId: { in: ids.orders } } }),
         link: await prisma.paymentLink.count({ where: { id: { in: ids.links } } }),
       };
       check("cleanup: zero tagged rows left", Object.values(left).every((n) => n === 0), JSON.stringify(left));

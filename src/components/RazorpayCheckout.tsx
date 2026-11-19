@@ -74,6 +74,7 @@ interface RazorpayInstance {
 
 interface RazorpayOptions {
   key: string;
+  order_id?: string;
   amount: number;
   currency: string;
   name: string;
@@ -636,19 +637,9 @@ export function RazorpayCheckout({
 
   // 2. Customer submitted valid form: Open Razorpay checkout with prefilled customer data
   const handleProceedToPayment = useCallback(
-    (billingData: CustomerBillingData) => {
+    async (billingData: CustomerBillingData) => {
       setCustomerDetails(billingData);
       setCustomerModalOpen(false);
-
-      const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
-
-      if (!razorpayKeyId || razorpayKeyId === "rzp_test_XXXXXXXXXXXXXXX") {
-        toast.info("Payment gateway is being configured with your production keys.", {
-          description: "To test live payments, ensure VITE_RAZORPAY_KEY_ID is set.",
-          duration: 5000,
-        });
-        return;
-      }
 
       if (!scriptLoaded || !window.Razorpay) {
         toast.error("Payment gateway is still loading. Please try again in a moment.");
@@ -657,10 +648,31 @@ export function RazorpayCheckout({
 
       setLoading(true);
 
+      // The server creates the Razorpay order and decides the amount; the client never sends one.
+      let order: { orderId: string; amount: number; currency: string; keyId: string };
+      try {
+        const orderRes = await fetch("/api/payment/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId }),
+        });
+        const orderJson = await orderRes.json().catch(() => ({}));
+        if (!orderRes.ok || !orderJson.orderId) {
+          throw new Error(orderJson.error || "Could not start the payment.");
+        }
+        order = orderJson;
+      } catch (err) {
+        setLoading(false);
+        toast.error(err instanceof Error && err.message ? err.message : "Could not start the payment. Please try again.");
+        onFailure?.(err);
+        return;
+      }
+
       const options: RazorpayOptions = {
-        key: razorpayKeyId,
-        amount: currentAmount * 100, // in paise
-        currency: "INR",
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount, // in paise, from the server order
+        currency: order.currency,
         name: "SAP DigiTech Solutions",
         description: `${productName} — Full Source Code License`,
         image: "/logo/sap_logo.png",

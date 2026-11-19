@@ -232,11 +232,9 @@ function ShareableCheckoutPage() {
     return Object.keys(errs).length === 0;
   };
 
-  const handlePay = () => {
+  const handlePay = async () => {
     if (!validate()) return;
     if (!linkInfo) return;
-
-    const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
 
     if (!window.Razorpay) {
       toast.error("Payment gateway is still initializing. Please wait a moment.");
@@ -245,10 +243,30 @@ function ShareableCheckoutPage() {
 
     setPaying(true);
 
+    // The server creates the Razorpay order and decides the amount; the client never sends one.
+    let order: { orderId: string; amount: number; currency: string; keyId: string };
+    try {
+      const orderRes = await fetch("/api/payment/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ linkId: linkInfo.id, productId: linkInfo.productId }),
+      });
+      const orderJson = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok || !orderJson.orderId) {
+        throw new Error(orderJson.error || "Could not start the payment.");
+      }
+      order = orderJson;
+    } catch (err) {
+      setPaying(false);
+      toast.error(err instanceof Error && err.message ? err.message : "Could not start the payment. Please try again.");
+      return;
+    }
+
     const options = {
-      key: razorpayKeyId || "rzp_test_placeholder",
-      amount: linkInfo.amount * 100, // paise
-      currency: "INR",
+      key: order.keyId,
+      order_id: order.orderId,
+      amount: order.amount, // paise, from the server order
+      currency: order.currency,
       name: "SAP DigiTech Solutions",
       description: `${linkInfo.productName} — Full Source Code License`,
       image: "/logo/sap_logo.png",

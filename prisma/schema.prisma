@@ -186,3 +186,20 @@ model Payment {
   @@index([productId])
   @@map("payments")
 }
+
+// Server-created Razorpay orders. /api/payment/complete only fulfils a payment whose order exists
+// here, is still `created`, and matches the purchased link/product (binds payment to product).
+model PaymentOrder {
+  razorpayOrderId   String    @id @db.VarChar(100)
+  linkId            String    @db.VarChar(100)
+  productId         String    @db.VarChar(100)
+  amountPaise       Int
+  currency          String    @default("INR") @db.VarChar(8)
+  status            String    @default("created") @db.VarChar(12)
+  createdAt         DateTime  @default(now()) @db.DateTime(3)
+  paidAt            DateTime? @db.DateTime(3)
+  razorpayPaymentId String?   @unique @db.VarChar(100)
+
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
