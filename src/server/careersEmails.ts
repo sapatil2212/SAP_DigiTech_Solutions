@@ -7,7 +7,6 @@ import { cvPath, type Application, type Job } from "./careersStore";
 const MAX_ATTACH_BYTES = 5 * 1024 * 1024;
 const BRAND = "SAP DigiTech Solutions";
 const ORANGE = "#FF6B00";
-const NAVY = "#1B2240";
 const FONT = "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
 
 export const escapeHtml = (v: unknown): string =>
@@ -81,8 +80,8 @@ function rowsHtml(rows: Row[]): string {
       const v = escapeHtml(value);
       const cell = href ? `<a href="${escapeHtml(href)}" style="color:${ORANGE};text-decoration:none;">${v}</a>` : v;
       return `<tr>
-<td style="padding:8px 0;font-family:${FONT};font-size:13px;color:#64748b;width:38%;vertical-align:top;border-bottom:1px solid #eef2f7;">${escapeHtml(label)}</td>
-<td style="padding:8px 0;font-family:${FONT};font-size:13px;color:#0f172a;font-weight:500;vertical-align:top;border-bottom:1px solid #eef2f7;word-break:break-word;">${cell}</td>
+<td style="padding:8px 0;font-family:${FONT};font-size:12px;color:#8A8F98;width:38%;vertical-align:top;border-bottom:1px solid #EEEEEE;">${escapeHtml(label)}</td>
+<td style="padding:8px 0;font-family:${FONT};font-size:14px;color:#1F2328;vertical-align:top;border-bottom:1px solid #EEEEEE;word-break:break-word;">${cell}</td>
 </tr>`;
     })
     .join("\n");
@@ -104,28 +103,27 @@ function layout(opts: { title: string; badge: string; bodyHtml: string; footerHt
 <title>${escapeHtml(opts.title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 </head>
-<body style="margin:0;padding:0;background-color:#f8fafc;font-family:${FONT};color:#1e293b;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:28px 12px;">
-<tr><td align="center">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
-<tr><td style="padding:20px 28px;background-color:${NAVY};border-bottom:4px solid ${ORANGE};">
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:${FONT};color:#1F2328;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#ffffff;">
+<tr><td align="center" style="padding:0;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-top:2px solid ${ORANGE};">
+<tr><td style="padding:16px 28px;background-color:#FAFAF8;border-bottom:1px solid #EEEEEE;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-<td align="left" style="vertical-align:middle;"><img src="cid:sap_logo" alt="${BRAND}" height="34" style="height:34px;width:auto;display:block;border:0;background:#ffffff;border-radius:6px;padding:4px 8px;" /></td>
-<td align="right" style="vertical-align:middle;font-family:${FONT};font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#ffffff;">${escapeHtml(opts.badge)}</td>
+<td align="left" style="vertical-align:middle;"><img src="cid:sap_logo" alt="${BRAND}" height="26" style="height:26px;width:auto;display:block;border:0;" /></td>
+<td align="right" style="vertical-align:middle;font-family:${FONT};font-size:12px;color:#8A8F98;">${escapeHtml(opts.badge)}</td>
 </tr></table>
 </td></tr>
-<tr><td style="padding:28px;">${opts.bodyHtml}</td></tr>
-<tr><td style="padding:18px 28px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-family:${FONT};font-size:11px;line-height:1.6;color:#64748b;">${opts.footerHtml}</td></tr>
+<tr><td style="padding:28px;background-color:#ffffff;">${opts.bodyHtml}</td></tr>
+<tr><td style="padding:16px 28px;background-color:#FAFAF8;border-top:1px solid #EEEEEE;text-align:left;font-family:${FONT};font-size:12px;line-height:1.6;color:#8A8F98;">${opts.footerHtml}</td></tr>
 </table>
 </td></tr>
-</table>
-</body>
+</table></body>
 </html>`;
 }
 
 function button(href: string, label: string): string {
-  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 4px 0;"><tr><td style="background-color:${ORANGE};border-radius:8px;">
-<a href="${escapeHtml(href)}" target="_blank" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a>
+  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 4px 0;"><tr><td style="background-color:${ORANGE};">
+<a href="${escapeHtml(href)}" target="_blank" style="display:inline-block;padding:10px 20px;font-family:${FONT};font-size:14px;font-weight:500;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
 
@@ -161,19 +159,19 @@ export function buildApplicantEmail(app: Application, job: Job, origin: string, 
   ];
   const first = headerSafe(app.fullName).split(/\s+/)[0] || "there";
   const body = `
-<h1 style="font-family:${FONT};font-size:21px;font-weight:700;color:${NAVY};margin:0 0 12px 0;">Thank you for applying, ${escapeHtml(first)}!</h1>
-<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#475569;margin:0 0 18px 0;">We have received your application for <strong style="color:${NAVY};">${escapeHtml(app.jobTitle)}</strong> at ${BRAND}. A copy of what you submitted is below for your records.</p>
+<h1 style="font-family:${FONT};font-size:20px;font-weight:500;color:#1F2328;margin:0 0 12px 0;">Thank you for applying, ${escapeHtml(first)}!</h1>
+<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#4A4F57;margin:0 0 18px 0;">We have received your application for <strong style="color:#1F2328;">${escapeHtml(app.jobTitle)}</strong> at ${BRAND}. A copy of what you submitted is below for your records.</p>
 ${button(jobUrl, "View job listing")}
-<h2 style="font-family:${FONT};font-size:13px;font-weight:700;color:${NAVY};text-transform:uppercase;letter-spacing:0.6px;margin:22px 0 6px 0;">Your submission</h2>
+<h2 style="font-family:${FONT};font-size:12px;font-weight:500;color:#8A8F98;text-transform:uppercase;letter-spacing:0.6px;margin:22px 0 6px 0;">Your submission</h2>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rowsHtml(rows)}</table>
-<h2 style="font-family:${FONT};font-size:13px;font-weight:700;color:${NAVY};text-transform:uppercase;letter-spacing:0.6px;margin:24px 0 6px 0;">What happens next</h2>
-<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#475569;margin:0;">Our hiring team will review your profile against the role requirements. If your background is a good match, we will contact you using the email or phone number you provided. Review times vary, so please allow some time for us to get back to you. You do not need to apply again.</p>
-<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#475569;margin:16px 0 0 0;">Questions? Reply to this email${contactEmail ? ` or write to <a href="mailto:${escapeHtml(contactEmail)}" style="color:${ORANGE};text-decoration:none;">${escapeHtml(contactEmail)}</a>` : ""} and quote your reference ID.</p>`;
+<h2 style="font-family:${FONT};font-size:12px;font-weight:500;color:#8A8F98;text-transform:uppercase;letter-spacing:0.6px;margin:24px 0 6px 0;">What happens next</h2>
+<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#4A4F57;margin:0;">Our hiring team will review your profile against the role requirements. If your background is a good match, we will contact you using the email or phone number you provided. Review times vary, so please allow some time for us to get back to you. You do not need to apply again.</p>
+<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#4A4F57;margin:16px 0 0 0;">Questions? Reply to this email${contactEmail ? ` or write to <a href="mailto:${escapeHtml(contactEmail)}" style="color:${ORANGE};text-decoration:none;">${escapeHtml(contactEmail)}</a>` : ""} and quote your reference ID.</p>`;
   const html = layout({
     title: `Application received: ${app.jobTitle}`,
     badge: "Careers",
     bodyHtml: body,
-    footerHtml: `This email confirms an application submitted with ${escapeHtml(app.email)}. If this wasn't you, please ignore it.<br>&copy; ${new Date().getFullYear()} ${BRAND}. All rights reserved.`,
+    footerHtml: `${BRAND}${contactEmail ? ` &middot; <a href="mailto:${escapeHtml(contactEmail)}" style="color:#8A8F98;text-decoration:underline;">${escapeHtml(contactEmail)}</a>` : ""}<br>This email confirms an application submitted with ${escapeHtml(app.email)}. If this wasn't you, please ignore it.<br>&copy; ${new Date().getFullYear()} ${BRAND}`,
   });
   const text = `Thank you for applying, ${first}!
 
@@ -201,22 +199,22 @@ export function buildAdminEmail(app: Application, job: Job | undefined, origin: 
     ["Reference ID", app.id],
   ];
   const cover = app.coverNote?.trim()
-    ? `<h2 style="font-family:${FONT};font-size:13px;font-weight:700;color:${NAVY};text-transform:uppercase;letter-spacing:0.6px;margin:22px 0 6px 0;">Cover note</h2>
-<div style="font-family:${FONT};font-size:13px;line-height:1.6;color:#334155;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;white-space:pre-wrap;">${escapeHtml(app.coverNote)}</div>`
+    ? `<h2 style="font-family:${FONT};font-size:12px;font-weight:500;color:#8A8F98;text-transform:uppercase;letter-spacing:0.6px;margin:22px 0 6px 0;">Cover note</h2>
+<div style="font-family:${FONT};font-size:13px;line-height:1.6;color:#1F2328;background-color:#ffffff;border-left:2px solid #EEEEEE;padding:4px 0 4px 14px;white-space:pre-wrap;">${escapeHtml(app.coverNote)}</div>`
     : "";
   const body = `
-<h1 style="font-family:${FONT};font-size:20px;font-weight:700;color:${NAVY};margin:0 0 6px 0;">New application received</h1>
-<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#475569;margin:0 0 16px 0;"><strong>${escapeHtml(app.fullName)}</strong> applied for <strong>${escapeHtml(app.jobTitle)}</strong>. Replying to this email goes to the applicant.</p>
+<h1 style="font-family:${FONT};font-size:20px;font-weight:500;color:#1F2328;margin:0 0 6px 0;">New application received</h1>
+<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#4A4F57;margin:0 0 16px 0;"><strong>${escapeHtml(app.fullName)}</strong> applied for <strong>${escapeHtml(app.jobTitle)}</strong>. Replying to this email goes to the applicant.</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rowsHtml(rows)}</table>
 ${cover}
-<p style="font-family:${FONT};font-size:13px;line-height:1.6;color:#475569;margin:20px 0 12px 0;">${escapeHtml(cvNote)}</p>
+<p style="font-family:${FONT};font-size:14px;line-height:1.6;color:#4A4F57;margin:20px 0 12px 0;">${escapeHtml(cvNote)}</p>
 ${button(dashUrl, "Open admin dashboard")}
-<p style="font-family:${FONT};font-size:12px;color:#64748b;margin:6px 0 0 0;">Go to Careers &gt; Applicants.</p>`;
+<p style="font-family:${FONT};font-size:12px;color:#8A8F98;margin:6px 0 0 0;">Go to Careers &gt; Applicants.</p>`;
   const html = layout({
     title: `New application: ${app.jobTitle}`,
     badge: "Admin alert",
     bodyHtml: body,
-    footerHtml: `${BRAND} careers notification`,
+    footerHtml: `${BRAND}<br>Automated careers notification. Replying goes to the applicant.`,
   });
   const text = `New application received
 
