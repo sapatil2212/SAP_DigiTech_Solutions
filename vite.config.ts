@@ -106,6 +106,11 @@ export default defineConfig({
         maxRequestBodySize: 2 * 1024 * 1024 * 1024, // 2 GB
       },
     },
+    // Prisma loads a native query engine at runtime: keep it external so Nitro traces and copies
+    // it into .output/server/node_modules instead of inlining it into index.mjs
+    externals: {
+      external: ["@prisma/client", ".prisma/client", "@prisma/client/runtime/library"],
+    },
     // Disable code-splitting to fix Rolldown __commonJSMin helper bug
     // where CJS interop helpers are not properly exported across chunks
     rollupConfig: {

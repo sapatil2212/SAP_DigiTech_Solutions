@@ -54,6 +54,16 @@ export default {
       if (url.pathname === "/api/razorpay-webhook") {
         return await handleRazorpayWebhook(request);
       }
+      if (url.pathname === "/api/health" && request.method === "GET") {
+        try {
+          const { prisma } = await import("./server/database/prisma");
+          await prisma.$queryRaw`SELECT 1`;
+          return Response.json({ ok: true, db: "up" });
+        } catch (err) {
+          console.error("health check failed:", err instanceof Error ? err.name : "error");
+          return Response.json({ ok: false, db: "down" }, { status: 503 });
+        }
+      }
       if (url.pathname.startsWith("/api/auth")) {
         const authResponse = await handleAuthApi(request);
         if (authResponse) return authResponse;

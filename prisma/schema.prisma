@@ -1,0 +1,188 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// careers/jobs.json
+model Job {
+  id               String        @id @db.Char(36)
+  slug             String        @unique @db.VarChar(80)
+  title            String        @db.VarChar(150)
+  department       String        @db.VarChar(80)
+  location         String        @db.VarChar(120)
+  jobType          String        @db.VarChar(20)
+  workMode         String        @db.VarChar(20)
+  experience       String        @db.VarChar(60)
+  salaryRange      String?       @db.VarChar(80)
+  summary          String        @db.VarChar(500)
+  description      String        @db.MediumText
+  responsibilities Json
+  requirements     Json
+  skills           Json
+  benefits         Json
+  openings         Int           @default(1)
+  deadline         DateTime?     @db.Date
+  status           String        @default("draft") @db.VarChar(12)
+  publishedAt      DateTime?     @db.DateTime(3)
+  createdAt        DateTime      @default(now()) @db.DateTime(3)
+  updatedAt        DateTime      @updatedAt @db.DateTime(3)
+  applications     Application[]
+
+  @@index([status, publishedAt])
+  @@map("jobs")
+}
+
+// careers/applications.json (CV binary stays on disk; only the stored file name is kept)
+model Application {
+  id                 String   @id @db.Char(36)
+  jobId              String?  @db.Char(36)
+  job                Job?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  jobTitle           String   @db.VarChar(150)
+  fullName           String   @db.VarChar(100)
+  email              String   @db.VarChar(254)
+  phone              String   @db.VarChar(30)
+  currentLocation    String   @db.VarChar(100)
+  totalExperience    String   @db.VarChar(40)
+  currentCompanyRole String   @db.VarChar(150)
+  noticePeriod       String   @db.VarChar(40)
+  expectedCtc        String   @db.VarChar(40)
+  currentCtc         String?  @db.VarChar(40)
+  linkedin           String?  @db.VarChar(300)
+  coverNote          String?  @db.Text
+  cvStoredName       String   @db.VarChar(80)
+  cvOriginalName     String   @db.VarChar(120)
+  cvMime             String   @db.VarChar(100)
+  cvSize             Int
+  status             String   @default("new") @db.VarChar(12)
+  ip                 String   @db.VarChar(64)
+  createdAt          DateTime @default(now()) @db.DateTime(3)
+  updatedAt          DateTime @updatedAt @db.DateTime(3)
+
+  @@index([jobId, createdAt])
+  @@index([status, createdAt])
+  @@index([jobId, email, createdAt])
+  @@map("applications")
+}
+
+// manifest.json (ZIP stays on disk; storageFileName is relative to CODE_STORAGE_PATH)
+model CodePackage {
+  token           String            @id @db.VarChar(64)
+  productId       String            @db.VarChar(100)
+  productName     String            @db.VarChar(150)
+  version         String            @db.VarChar(30)
+  fileName        String            @db.VarChar(255)
+  storageFileName String            @db.VarChar(300)
+  fileSizeBytes   BigInt
+  downloadCount   Int               @default(0)
+  uploadedAt      DateTime          @db.DateTime(3)
+  sessions        DownloadSession[]
+
+  @@index([productId, uploadedAt])
+  @@map("code_packages")
+}
+
+// sessions.json (one per purchase)
+model DownloadSession {
+  sessionToken    String      @id @db.VarChar(64)
+  packageToken    String      @db.VarChar(64)
+  package         CodePackage @relation(fields: [packageToken], references: [token], onDelete: Cascade)
+  productId       String      @db.VarChar(100)
+  productName     String      @db.VarChar(150)
+  version         String      @db.VarChar(30)
+  customerName    String      @db.VarChar(150)
+  customerEmail   String      @db.VarChar(254)
+  customerPhone   String?     @db.VarChar(30)
+  customerAddress String?     @db.Text
+  paymentId       String?     @db.VarChar(100)
+  amount          Int?
+  downloadCount   Int         @default(0)
+  createdAt       DateTime    @db.DateTime(3)
+  expiresAt       DateTime    @db.DateTime(3)
+
+  @@index([customerEmail])
+  @@index([paymentId])
+  @@index([packageToken])
+  @@index([createdAt])
+  @@map("download_sessions")
+}
+
+// payment_links.json (amounts are whole rupees, same as the JSON numbers)
+model PaymentLink {
+  id             String    @id @db.VarChar(100)
+  productId      String    @db.VarChar(100)
+  productName    String    @db.VarChar(150)
+  amount         Int
+  originalPrice  Int
+  clientName     String?   @db.VarChar(150)
+  clientEmail    String?   @db.VarChar(254)
+  clientPhone    String?   @db.VarChar(30)
+  notes          String?   @db.Text
+  createdAt      DateTime  @db.DateTime(3)
+  expiresAt      DateTime? @db.DateTime(3)
+  active         Boolean   @default(true)
+  totalPaidCount Int       @default(0)
+  url            String    @db.VarChar(255)
+  isCustom       Boolean   @default(false)
+
+  @@index([productId])
+  @@map("payment_links")
+}
+
+// custom_products.json (nested content stored as JSON, edited as whole objects)
+model CustomProduct {
+  id                      String   @id @db.VarChar(100)
+  name                    String   @db.VarChar(150)
+  tagline                 String   @db.VarChar(300)
+  url                     String   @db.VarChar(300)
+  localImg                String   @db.VarChar(300)
+  badge                   String   @db.VarChar(60)
+  categoryName            String   @db.VarChar(100)
+  categoryGroup           String   @db.VarChar(40)
+  heroDesc                String   @db.Text
+  detailedDesc            String   @db.MediumText
+  techStack               Json
+  features                Json
+  whiteLabel              Json
+  sourceCodeOffer         Json
+  interactiveCapabilities Json
+  faqs                    Json
+  stats                   Json
+  createdAt               DateTime @default(now()) @db.DateTime(3)
+  updatedAt               DateTime @updatedAt @db.DateTime(3)
+
+  @@map("custom_products")
+}
+
+// product_pricing.json
+model ProductPriceOverride {
+  productId          String   @id @db.VarChar(100)
+  fixedPrice         Int
+  originalPrice      Int
+  discountPercentage Decimal  @db.Decimal(5, 2)
+  updatedAt          DateTime @db.DateTime(3)
+
+  @@map("product_price_overrides")
+}
+
+// Added for requirement 8: one row per verified Razorpay payment (unique payment id) so
+// /api/payment/complete and the webhook are idempotent and auditable.
+model Payment {
+  razorpayPaymentId String   @id @db.VarChar(100)
+  orderId           String?  @db.VarChar(100)
+  productId         String?  @db.VarChar(100)
+  linkId            String?  @db.VarChar(100)
+  amount            Int
+  currency          String   @default("INR") @db.VarChar(8)
+  status            String   @db.VarChar(20)
+  sessionToken      String?  @db.VarChar(64)
+  source            String   @db.VarChar(20)
+  createdAt         DateTime @default(now()) @db.DateTime(3)
+
+  @@index([productId])
+  @@map("payments")
+}
