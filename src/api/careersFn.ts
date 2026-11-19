@@ -15,9 +15,10 @@ export const getPublicJob = createServerFn({ method: "GET" })
   .validator((key: string) => key)
   .handler(async ({ data }): Promise<PublicJobResult> => {
     if (typeof data !== "string" || !data || data.length > 100) return { status: "notfound" };
-    const { getJob, getJobBySlug, isJobOpen, toPublicJob } = await import("../server/careersStore");
+    const { isJobOpen, toPublicJob } = await import("../server/careersStore");
+    const { getJobById, getJobBySlug } = await import("../server/modules/careers/jobs.repository");
     const byId = UUID_RE.test(data);
-    const job = byId ? getJob(data) : getJobBySlug(data.toLowerCase());
+    const job = byId ? await getJobById(data) : await getJobBySlug(data.toLowerCase());
     if (!job || job.status !== "published") return { status: "notfound" };
     return {
       status: isJobOpen(job) ? "ok" : "closed",

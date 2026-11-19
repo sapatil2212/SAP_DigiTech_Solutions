@@ -11,25 +11,30 @@ import {
 } from "../lib/careersSchemas";
 import {
   CvError,
-  createJob,
   cvPath,
-  deleteJob,
-  getApplication,
-  getJob,
-  getJobBySlug,
   isJobOpen,
-  listPublicJobs,
-  readApplications,
-  readJobs,
-  setJobPublished,
-  submitApplication,
   toPublicJob,
-  updateApplicationStatus,
-  updateJob,
   validateCv,
   type Job,
   type JobFields,
 } from "./careersStore";
+import {
+  createJob,
+  deleteJob,
+  getJobById,
+  getJobBySlug,
+  listJobs,
+  listPublicJobs,
+  setJobPublished,
+  updateJob,
+} from "./modules/careers/jobs.repository";
+import {
+  countByJob,
+  getApplication,
+  listApplications,
+  submitApplication,
+  updateApplicationStatus,
+} from "./modules/careers/applications.repository";
 import { JdError, analyzeJd, validateJdUpload } from "./geminiJd";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -162,7 +167,7 @@ async function route(request: Request, url: URL, path: string): Promise<Response
   // ── public ──
   if (path === "/api/careers/jobs") {
     if (method !== "GET") return err("Method not allowed", 405);
-    return json({ jobs: listPublicJobs() });
+    return json({ jobs: await listPublicJobs() });
   }
 
   const publicJob = /^\/api\/careers\/jobs\/([^/]+)$/.exec(path);
@@ -170,7 +175,7 @@ async function route(request: Request, url: URL, path: string): Promise<Response
     if (method !== "GET") return err("Method not allowed", 405);
     let key = publicJob[1];
     try { key = decodeURIComponent(key); } catch { /* keep raw */ }
-    const job = UUID_RE.test(key) ? getJob(key) : getJobBySlug(key.toLowerCase());
+    const job = UUID_RE.test(key) ? await getJobById(key) : await getJobBySlug(key.toLowerCase());
     if (!job || job.status !== "published") return err("Job not found", 404);
     return json({ job: toPublicJob(job), open: isJobOpen(job) });
   }
@@ -219,7 +224,7 @@ async function handleApply(request: Request): Promise<Response> {
     return json({ error: "Validation failed", fields }, 400);
   }
 
-  const job = getJob(parsed.data.jobId);
+  const job = await getJobById(parsed.data.jobId);
   if (!job || !isJobOpen(job)) {
     return err("This position is no longer accepting applications", 409);
   }
@@ -259,10 +264,8 @@ async function routeAdmin(request: Request, url: URL, path: string): Promise<Res
 
   if (path === "/api/careers/admin/jobs") {
     if (method === "GET") {
-      const counts = new Map<string, number>();
-      for (const a of readApplications()) counts.set(a.jobId, (counts.get(a.jobId) || 0) + 1);
-      const jobs = readJobs()
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      const counts = await countByJob();
+      const jobs = (await listJobs())
         .map((j) => ({ ...j, applicantCount: counts.get(j.id) || 0 }));
       return json({ jobs });
     }
@@ -296,7 +299,7 @@ async function routeAdmin(request: Request, url: URL, path: string): Promise<Res
     if (method === "PUT") {
       const body = await readJsonBody(request);
       if (body instanceof Response) return body;
-      const existing = getJob(id);
+      const existing = await getJobById(id);
       if (!existing) return err("Job not found", 404);
       const schema = existing.status === "published" ? jobPublishSchema : jobDraftSchema;
       const parsed = schema.safeParse(body);
@@ -338,15 +341,7 @@ async function routeAdmin(request: Request, url: URL, path: string): Promise<Res
     const status = url.searchParams.get("status") || "";
     if (jobId && jobId !== "deleted" && !UUID_RE.test(jobId)) return err("Invalid jobId", 400);
     if (status && !(APPLICATION_STATUSES as readonly string[]).includes(status)) return err("Invalid status", 400);
-    const existingIds = new Set(readJobs().map((j) => j.id));
-    const apps = readApplications()
-      .filter((a) => {
-        if (jobId === "deleted") return !existingIds.has(a.jobId);
-        return !jobId || a.jobId === jobId;
-      })
-      .filter((a) => !status || a.status === status)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((a) => ({ ...a, jobDeleted: !existingIds.has(a.jobId) }));
+    const apps = await listApplications({ jobId: jobId || undefined, status: status || undefined });
     return json({ applications: apps });
   }
 
@@ -357,7 +352,7 @@ async function routeAdmin(request: Request, url: URL, path: string): Promise<Res
 
     if (appRoute[2]) {
       if (method !== "GET") return err("Method not allowed", 405);
-      const app = getApplication(id);
+      const app = await getApplication(id);
       const file = app ? cvPath(app.cv.storedName) : null;
       if (!app || !file) return err("Application not found", 404);
       let data: Buffer;
