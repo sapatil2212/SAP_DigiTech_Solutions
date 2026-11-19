@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { z } from "zod";
-import { sendAdminNewApplicationEmail } from "./emailService";
+import { sendApplicationEmails } from "./careersEmails";
 import { requireAdmin } from "./adminAuth";
 import {
   APPLICATION_STATUSES,
@@ -250,13 +250,7 @@ async function handleApply(request: Request): Promise<Response> {
     return err("You have already applied for this position recently", 409);
   }
   const app = result.application;
-  void sendAdminNewApplicationEmail({
-    fullName: app.fullName,
-    email: app.email,
-    jobTitle: app.jobTitle,
-    location: app.currentLocation,
-    experience: app.totalExperience,
-  }).catch(() => undefined);
+  void sendApplicationEmails(app, job, new URL(request.url).origin).catch(() => undefined);
   return json({ success: true, applicationId: app.id }, 201);
 }
 
