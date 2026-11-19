@@ -25,6 +25,7 @@ import {
 } from "./storageManager";
 import { sendCustomerDownloadEmail, sendAdminPurchaseNotificationEmail } from "./emailService";
 import { handleCareersApi } from "./careersApi";
+import { handleAuthApi, requireAdmin } from "./adminAuth";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +43,10 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   const url = new URL(request.url);
   const pathname = url.pathname;
 
+  // Super admin auth API (/api/auth/*)
+  const authResponse = await handleAuthApi(request);
+  if (authResponse) return authResponse;
+
   // Careers API (same-origin only, handled before the generic wildcard CORS preflight)
   const careersResponse = await handleCareersApi(request);
   if (careersResponse) return careersResponse;
@@ -49,6 +54,13 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // Handle CORS preflight
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  // Every /api/admin/* endpoint requires a valid super admin session (401 otherwise).
+  // Public equivalents live under /api/products, /api/pricing, /api/payment*, /api/package-info, /api/download.
+  if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
+    const denied = requireAdmin(request);
+    if (denied) return denied;
   }
 
   // 1f. Products List: GET /api/admin/products or GET /api/products

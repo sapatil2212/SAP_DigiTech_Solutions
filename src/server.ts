@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleRazorpayWebhook } from "./server/razorpayWebhook";
 import { handleStorageApi } from "./server/storageApi";
+import { handleAuthApi } from "./server/adminAuth";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -52,6 +53,10 @@ export default {
       const url = new URL(request.url);
       if (url.pathname === "/api/razorpay-webhook") {
         return await handleRazorpayWebhook(request);
+      }
+      if (url.pathname.startsWith("/api/auth")) {
+        const authResponse = await handleAuthApi(request);
+        if (authResponse) return authResponse;
       }
       const storageResponse = await handleStorageApi(request);
       if (storageResponse) {

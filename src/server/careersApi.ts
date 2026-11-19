@@ -1,7 +1,7 @@
-import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { readFileSync } from "fs";
 import { z } from "zod";
-import { getEnvVar, sendAdminNewApplicationEmail } from "./emailService";
+import { sendAdminNewApplicationEmail } from "./emailService";
+import { requireAdmin } from "./adminAuth";
 import {
   APPLICATION_STATUSES,
   applicationFieldsSchema,
@@ -34,7 +34,6 @@ import { JdError, analyzeJd, validateJdUpload } from "./geminiJd";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_MULTIPART_BYTES = 6 * 1024 * 1024;
 const MAX_JSON_BYTES = 200 * 1024;
-const TOKEN_TTL_SECONDS = 12 * 60 * 60;
 
 const baseHeaders = {
   "Content-Type": "application/json",
@@ -61,54 +60,6 @@ function fieldErrors(error: z.ZodError): Record<string, string> {
 const validationFailed = (error: z.ZodError) =>
   json({ error: "Validation failed", fields: fieldErrors(error) }, 400);
 
-// ───────────── admin auth (HMAC token, node:crypto only) ─────────────
-
-const fallbackSecret = randomBytes(32);
-
-function signingKey(): Buffer {
-  const configured = getEnvVar("ADMIN_AUTH_SECRET");
-  return configured ? Buffer.from(configured, "utf-8") : fallbackSecret;
-}
-
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-
-function sign(data: string): Buffer {
-  return createHmac("sha256", signingKey()).update(data).digest();
-}
-
-function safeEqual(a: Buffer, b: Buffer): boolean {
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
-
-export function issueToken(): { token: string; expiresAt: number } {
-  const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
-  const head = b64u(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = b64u(JSON.stringify({ exp }));
-  const signature = b64u(sign(`${head}.${payload}`));
-  return { token: `${head}.${payload}.${signature}`, expiresAt: exp * 1000 };
-}
-
-export function verifyToken(token: string): boolean {
-  if (!getEnvVar("ADMIN_PASSWORD")) return false;
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [head, payload, signature] = parts;
-  try {
-    if (!safeEqual(sign(`${head}.${payload}`), Buffer.from(signature, "base64url"))) return false;
-    const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8"));
-    return typeof exp === "number" && exp > Math.floor(Date.now() / 1000);
-  } catch {
-    return false;
-  }
-}
-
-function isAdmin(request: Request): boolean {
-  const auth = request.headers.get("authorization") || "";
-  const m = /^Bearer\s+(\S+)$/i.exec(auth);
-  return !!m && verifyToken(m[1]);
-}
-
 // ───────────── throttles ─────────────
 
 const MAP_CAP = 10_000;
@@ -123,20 +74,6 @@ function prune(map: Map<string, number[]>, windowMs: number, key: string): numbe
 function clientIp(request: Request): string {
   const xff = request.headers.get("x-forwarded-for");
   return (xff?.split(",")[0] || "").trim().slice(0, 64) || "unknown";
-}
-
-const LOGIN_WINDOW = 15 * 60 * 1000;
-const loginFailsByIp = new Map<string, number[]>();
-let loginFailsGlobal: number[] = [];
-
-function loginRetryAfter(ip: string): number {
-  const now = Date.now();
-  loginFailsGlobal = loginFailsGlobal.filter((t) => now - t < LOGIN_WINDOW);
-  const perIp = prune(loginFailsByIp, LOGIN_WINDOW, ip);
-  const overs: number[] = [];
-  if (perIp.length >= 5) overs.push(perIp[0] + LOGIN_WINDOW - now);
-  if (loginFailsGlobal.length >= 20) overs.push(loginFailsGlobal[0] + LOGIN_WINDOW - now);
-  return overs.length ? Math.max(1, Math.ceil(Math.max(...overs) / 1000)) : 0;
 }
 
 const applyHits = new Map<string, number[]>();
@@ -241,36 +178,14 @@ async function route(request: Request, url: URL, path: string): Promise<Response
     return handleApply(request);
   }
 
-  // ── admin ──
-  if (path === "/api/careers/admin/login") {
-    if (method !== "POST") return err("Method not allowed", 405);
-    return handleLogin(request);
-  }
-
+  // ── admin (super admin session required) ──
   if (path.startsWith("/api/careers/admin/")) {
-    if (!isAdmin(request)) return err("Unauthorized", 401);
+    const denied = requireAdmin(request);
+    if (denied) return denied;
     return routeAdmin(request, url, path);
   }
 
   return err("Not found", 404);
-}
-
-async function handleLogin(request: Request): Promise<Response> {
-  const expected = getEnvVar("ADMIN_PASSWORD");
-  if (!expected) return err("Admin auth not configured", 503);
-  const ip = clientIp(request);
-  const retry = loginRetryAfter(ip);
-  if (retry > 0) return err("Too many failed attempts. Try again later.", 429, { "Retry-After": String(retry) });
-
-  const body = await readJsonBody(request);
-  if (body instanceof Response) return body;
-  const password = typeof (body as any)?.password === "string" ? (body as any).password : "";
-  if (!safeEqual(Buffer.from(password, "utf-8"), Buffer.from(expected, "utf-8"))) {
-    loginFailsGlobal.push(Date.now());
-    prune(loginFailsByIp, LOGIN_WINDOW, ip).push(Date.now());
-    return err("Invalid password", 401);
-  }
-  return json(issueToken());
 }
 
 async function handleApply(request: Request): Promise<Response> {

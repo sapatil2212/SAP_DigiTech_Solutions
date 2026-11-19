@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Upload, FileArchive, CheckCircle2, Copy, Check, Trash2, ExternalLink,
@@ -8,9 +8,11 @@ import {
   ChevronRight, ChevronLeft, Eye, Shield, Terminal,
   CheckCircle, AlertCircle, CreditCard, Link as LinkIcon, Share2, Plus, Clock, MessageSquare,
   Sparkles, Globe, Tag, Code, HelpCircle, Info, List, DollarSign, Wrench, FileText,
-  Users, Phone, Mail, MapPin, Receipt, ShoppingBag, Briefcase
+  Users, Phone, Mail, MapPin, Receipt, ShoppingBag, Briefcase, LogOut
 } from "lucide-react";
 import { CareersManager } from "@/components/admin/CareersManager";
+import { getAdminSession } from "@/api/adminAuthFn";
+import { ADMIN_LOGIN, adminLogout, handleSessionExpired, installAdminUnauthorizedHandler } from "@/lib/adminSession";
 import {
   productDetails,
   getAllProductDetails,
@@ -30,6 +32,14 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/admin")({
+  // Server-verified session check (runs during SSR and on client navigation).
+  beforeLoad: async ({ location }) => {
+    const session = await getAdminSession();
+    if (!session.authenticated) {
+      throw redirect({ to: ADMIN_LOGIN, search: { redirect: location.href } });
+    }
+    return { adminEmail: session.email ?? "" };
+  },
   component: AdminStorageDashboard,
   head: () => ({
     meta: [
@@ -127,6 +137,13 @@ type SortField = "uploadedAt" | "productName" | "fileSizeBytes" | "downloadCount
 type SortOrder = "asc" | "desc";
 
 function AdminStorageDashboard() {
+  const { adminEmail } = Route.useRouteContext();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    await adminLogout();
+  };
+
   // Dynamic Products List State
   const [productsList, setProductsList] = useState<AdminProductItem[]>(getInitialProducts);
   const [createProductModalOpen, setCreateProductModalOpen] = useState(false);
@@ -594,10 +611,13 @@ function AdminStorageDashboard() {
   };
 
   useEffect(() => {
+    // Redirect to /admin-login (with a toast) if any admin API call returns 401.
+    const uninstall = installAdminUnauthorizedHandler();
     fetchPackages();
     fetchPaymentLinks();
     fetchCustomProducts();
     fetchOrders();
+    return uninstall;
   }, []);
 
   // Handle Drag & Drop
@@ -672,6 +692,10 @@ function AdminStorageDashboard() {
       xhr.send(formData);
 
       const result = await responsePromise;
+      if (result.status === 401) {
+        handleSessionExpired();
+        return;
+      }
       setUploadProgress(100);
 
       // Handle Nginx 413 Payload Too Large — also catch HTML error pages containing '413'
@@ -949,6 +973,24 @@ function AdminStorageDashboard() {
             )}
           </div>
 
+          {/* Signed-in super admin + logout (also the mobile logout entry point) */}
+          {!sidebarCollapsed && (
+            <div className="px-2.5 py-1 text-[10px] text-slate-500 truncate" title={`Signed in as ${adminEmail}`}>
+              Signed in as <span className="font-semibold text-slate-700">{adminEmail}</span>
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer disabled:opacity-60 ${
+              sidebarCollapsed ? "justify-center px-1.5" : ""
+            }`}
+            title="Sign out"
+          >
+            <LogOut className="w-4 h-4 text-red-500 shrink-0" />
+            {!sidebarCollapsed && <span className="flex-1 truncate text-left">Logout</span>}
+          </button>
+
           {/* Public Storefront Link */}
           <Link
             to="/products"
@@ -991,6 +1033,13 @@ function AdminStorageDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <div
+              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-600 max-w-[220px]"
+              title={`Signed in as ${adminEmail}`}
+            >
+              <ShieldCheck className="w-3 h-3 text-[#FF6B00] shrink-0" />
+              <span className="truncate">{adminEmail}</span>
+            </div>
             <button
               onClick={fetchPackages}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-xs cursor-pointer"
@@ -1006,6 +1055,16 @@ function AdminStorageDashboard() {
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload Archive</span>
+            </button>
+
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-all shadow-xs cursor-pointer disabled:opacity-60"
+              title="Sign out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Logout</span>
             </button>
           </div>
         </header>

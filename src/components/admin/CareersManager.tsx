@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  Briefcase, Download, Loader2, Lock, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload, Users,
+  Briefcase, Download, Loader2, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,6 @@ import {
   APPLICATION_STATUSES, JOB_TYPES, MAX_FILE_BYTES, WORK_MODES, jobDraftSchema, jobPublishSchema,
   type ApplicationStatus,
 } from "@/lib/careersSchemas";
-
-const TOKEN_KEY = "sap_careers_admin_token";
 
 interface AdminJob {
   id: string;
@@ -118,29 +116,13 @@ function payloadFromForm(f: JobFormState) {
 // ───────────── component ─────────────
 
 export function CareersManager() {
-  const [token, setToken] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : window.sessionStorage.getItem(TOKEN_KEY),
-  );
-
-  const logout = useCallback(() => {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    setToken(null);
+  // Auth is the admin session cookie (sent automatically on same-origin requests).
+  // A 401 is handled globally by installAdminUnauthorizedHandler (toast + redirect to /admin-login).
+  const adminFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const res = await fetch(`/api/careers/admin${path}`, { ...init, credentials: "same-origin" });
+    if (res.status === 401) throw new AuthError("Unauthorized");
+    return res;
   }, []);
-
-  const adminFetch = useCallback(
-    async (path: string, init: RequestInit = {}): Promise<Response> => {
-      const headers = new Headers(init.headers);
-      if (token) headers.set("Authorization", `Bearer ${token}`);
-      const res = await fetch(`/api/careers/admin${path}`, { ...init, headers });
-      if (res.status === 401) {
-        logout();
-        toast.error("Session expired. Please sign in again.");
-        throw new AuthError("Unauthorized");
-      }
-      return res;
-    },
-    [token, logout],
-  );
 
   const adminJson = useCallback(
     async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -152,59 +134,13 @@ export function CareersManager() {
     [adminFetch],
   );
 
-  if (!token) {
-    return <LoginForm onLogin={(t) => { window.sessionStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
-  }
-  return <CareersPanel adminFetch={adminFetch} adminJson={adminJson} onLogout={logout} />;
-}
-
-function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const res = await fetch("/api/careers/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.token) {
-        onLogin(data.token);
-        return;
-      }
-      if (res.status === 503) setMessage("Set ADMIN_PASSWORD in the server environment and restart the server");
-      else setMessage(data?.error || "Sign in failed");
-      if (res.status !== 503) toast.error(data?.error || "Sign in failed");
-    } catch {
-      setMessage("Network error, please try again");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="max-w-md mx-auto rounded-2xl bg-white border border-slate-200/80 p-6 shadow-sm space-y-4">
-      <div className="flex items-center gap-2 text-slate-900 font-bold"><Lock className="size-4" /> Careers admin sign in</div>
-      <p className="text-xs text-slate-500">Enter the admin password to manage job listings and applicants.</p>
-      <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Admin password" />
-      {message && <p role="alert" className="text-xs font-medium text-red-600">{message}</p>}
-      <Button type="submit" disabled={busy || !password} className="w-full">
-        {busy && <Loader2 className="size-4 animate-spin" />} Sign in
-      </Button>
-    </form>
-  );
+  return <CareersPanel adminFetch={adminFetch} adminJson={adminJson} />;
 }
 
 type AdminFetch = (path: string, init?: RequestInit) => Promise<Response>;
 type AdminJson = <T>(path: string, init?: RequestInit) => Promise<T>;
 
-function CareersPanel({ adminFetch, adminJson, onLogout }: { adminFetch: AdminFetch; adminJson: AdminJson; onLogout: () => void }) {
+function CareersPanel({ adminFetch, adminJson }: { adminFetch: AdminFetch; adminJson: AdminJson }) {
   const [jobs, setJobs] = useState<AdminJob[]>([]);
   const [jobsState, setJobsState] = useState<"loading" | "ready" | "error">("loading");
   const [filterJob, setFilterJob] = useState("all");
@@ -316,7 +252,6 @@ function CareersPanel({ adminFetch, adminJson, onLogout }: { adminFetch: AdminFe
     <div className="space-y-5">
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={refreshAll}><RefreshCw className="size-3.5" /> Refresh</Button>
-        <Button variant="outline" size="sm" onClick={onLogout}>Sign out</Button>
       </div>
 
       <Tabs defaultValue="jobs">
