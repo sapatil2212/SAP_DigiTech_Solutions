@@ -10,6 +10,12 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
+// Explicit idempotent seeding of the default public payment links (no longer done on reads).
+// Fire-and-forget: a failure is logged and retried on first payment/product API use.
+void import("./server/modules/payments/paymentLinks.repository")
+  .then((m) => m.ensureSeeded())
+  .catch((err) => console.error("payment link seeding failed:", err instanceof Error ? err.name : "error"));
+
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {

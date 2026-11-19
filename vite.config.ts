@@ -15,6 +15,7 @@ function devApiMiddleware(): Plugin {
         const rawUrl = req.url || "";
         if (
           rawUrl.startsWith("/api/products") ||
+          rawUrl.startsWith("/api/pricing") ||
           rawUrl.startsWith("/api/admin/") ||
           rawUrl.startsWith("/api/auth") ||
           rawUrl.startsWith("/api/careers") ||

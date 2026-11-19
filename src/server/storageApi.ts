@@ -8,21 +8,25 @@ import {
   inspectToken,
   refreshDownloadSession,
   recordSessionDownload,
-  listPaymentLinks,
-  createPaymentLink,
-  getPaymentLinkById,
-  deletePaymentLink,
-  recordPaymentLinkUsage,
   DEFAULT_PRODUCT_PAYMENT_CONFIGS,
-  getCustomProducts,
+  type CustomProductDetail,
+} from "./storageManager";
+import {
+  listCustomProducts,
   saveCustomProduct,
   deleteCustomProduct,
-  type CustomProductDetail,
-  getProductPricingOverrides,
-  saveProductPriceOverride,
-  deleteProductPriceOverride,
-  type ProductPriceOverride,
-} from "./storageManager";
+  listOverrides,
+  saveOverride,
+  deleteOverride,
+} from "./modules/products/products.repository";
+import {
+  listAllLinks,
+  createLink,
+  getLinkById,
+  deleteLink,
+  incrementPaidCount,
+  ensureSeeded,
+} from "./modules/payments/paymentLinks.repository";
 import { sendCustomerDownloadEmail, sendAdminPurchaseNotificationEmail } from "./emailService";
 import { handleCareersApi } from "./careersApi";
 import { handleAuthApi, requireAdmin } from "./adminAuth";
@@ -66,8 +70,8 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1f. Products List: GET /api/admin/products or GET /api/products
   if ((pathname === "/api/admin/products" || pathname === "/api/products") && request.method === "GET") {
     try {
-      const customProducts = getCustomProducts();
-      const pricingOverrides = getProductPricingOverrides();
+      const customProducts = await listCustomProducts();
+      const pricingOverrides = await listOverrides();
       return new Response(JSON.stringify({ success: true, customProducts, pricingOverrides }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -151,7 +155,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         stats: Array.isArray(stats) ? stats : [],
       };
 
-      const saved = saveCustomProduct(product);
+      const saved = await saveCustomProduct(product);
       return new Response(JSON.stringify({ success: true, product: saved }), {
         status: 201,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -168,7 +172,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1h. Admin Delete Product: DELETE /api/admin/products/:id
   if (pathname.startsWith("/api/admin/products/") && request.method === "DELETE") {
     const prodId = pathname.replace("/api/admin/products/", "").trim();
-    const success = deleteCustomProduct(prodId);
+    const success = await deleteCustomProduct(prodId);
     return new Response(JSON.stringify({ success }), {
       status: success ? 200 : 404,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -178,7 +182,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1i. Product Pricing Overrides List: GET /api/admin/pricing or GET /api/pricing
   if ((pathname === "/api/admin/pricing" || pathname === "/api/pricing") && request.method === "GET") {
     try {
-      const pricingOverrides = getProductPricingOverrides();
+      const pricingOverrides = await listOverrides();
       return new Response(JSON.stringify({ success: true, pricingOverrides }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -205,7 +209,8 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         );
       }
 
-      const override = saveProductPriceOverride({
+      await ensureSeeded();
+      const override = await saveOverride({
         productId,
         fixedPrice: Number(fixedPrice),
         originalPrice: originalPrice !== undefined ? Number(originalPrice) : undefined,
@@ -216,7 +221,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
         JSON.stringify({
           success: true,
           override,
-          pricingOverrides: getProductPricingOverrides(),
+          pricingOverrides: await listOverrides(),
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -232,11 +237,11 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1k. Product Pricing Reset: DELETE /api/admin/pricing/:productId
   if (pathname.startsWith("/api/admin/pricing/") && request.method === "DELETE") {
     const prodId = pathname.replace("/api/admin/pricing/", "").trim();
-    const success = deleteProductPriceOverride(prodId);
+    const success = await deleteOverride(prodId);
     return new Response(
       JSON.stringify({
         success,
-        pricingOverrides: getProductPricingOverrides(),
+        pricingOverrides: await listOverrides(),
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
@@ -318,7 +323,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
 
       // Record payment usage against unique payment link if present
       try {
-        recordPaymentLinkUsage(linkId || productId || "briefvault");
+        await incrementPaidCount(linkId || productId || "briefvault");
       } catch (linkErr) {
         console.warn("Failed recording payment link usage:", linkErr);
       }
@@ -364,7 +369,8 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1b. Admin Payment Links List: GET /api/admin/payment-links
   if (pathname === "/api/admin/payment-links" && request.method === "GET") {
     try {
-      const links = listPaymentLinks();
+      await ensureSeeded();
+      const links = await listAllLinks();
       return new Response(JSON.stringify({ success: true, links }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -403,7 +409,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
 
       const resolvedName = productName || (DEFAULT_PRODUCT_PAYMENT_CONFIGS.find(c => c.id === productId)?.name) || productId;
 
-      const link = createPaymentLink({
+      const link = await createLink({
         productId,
         productName: resolvedName,
         amount: Number(amount),
@@ -431,7 +437,7 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1d. Admin Delete Payment Link: DELETE /api/admin/payment-links/:id
   if (pathname.startsWith("/api/admin/payment-links/") && request.method === "DELETE") {
     const linkId = pathname.replace("/api/admin/payment-links/", "").trim();
-    const success = deletePaymentLink(linkId);
+    const success = await deleteLink(linkId);
     return new Response(JSON.stringify({ success }), {
       status: success ? 200 : 404,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -441,7 +447,8 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // 1e. Public Payment Link Info: GET /api/payment-link/:id
   if (pathname.startsWith("/api/payment-link/") && request.method === "GET") {
     const linkId = pathname.replace("/api/payment-link/", "").trim();
-    const link = getPaymentLinkById(linkId);
+    await ensureSeeded();
+    const link = await getLinkById(linkId);
     if (!link) {
       return new Response(JSON.stringify({ error: "Payment link not found or expired" }), {
         status: 404,
