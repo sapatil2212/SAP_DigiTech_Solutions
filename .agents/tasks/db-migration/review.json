@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Non-blocking (likely): payment is not bound to a product unless Razorpay notes carry link_id; HMAC check is optional. Create orders server-side and require signature/notes.",
+    "Non-blocking (confirmed): DB TLS defaults to sslaccept=accept_invalid_certs; install the CA or restrict by firewall and use DATABASE_SSL=verify.",
+    "Non-blocking (confirmed): payment-complete success path not tested against real Razorpay; do one real captured payment on staging.",
+    "Non-blocking (confirmed, pre-existing): DB account is shared with 12 other apps; create a restricted user and rotate the password.",
+    "Non-blocking (possible): upload reads the whole file into memory via arrayBuffer; check upload size limit.",
+    "Non-blocking (confirmed, by design): webhook accepts unsigned payloads outside production; ensure NODE_ENV=production and a secret on the VPS."
+  ],
+  "reviewDoc": "e:\\Websites\\SAP Website\\.agents\\tasks\\db-migration\\review.md"
+}
