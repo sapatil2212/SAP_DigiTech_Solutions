@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  Briefcase, Download, Loader2, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload, Users,
+  Briefcase, Copy, Download, ExternalLink, Loader2, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import {
 
 interface AdminJob {
   id: string;
+  slug: string;
   title: string;
   department: string;
   location: string;
@@ -299,6 +300,16 @@ function CareersPanel({ adminFetch, adminJson }: { adminFetch: AdminFetch; admin
                       <Button size="sm" variant="outline" onClick={() => void togglePublish(job)}>
                         {job.status === "published" ? "Unpublish" : "Publish"}
                       </Button>
+                      {job.status === "published" && (
+                        <>
+                          <Button size="icon" variant="ghost" aria-label={`View ${job.title} live`} title="View live" asChild>
+                            <a href={`/careers/${job.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /></a>
+                          </Button>
+                          <Button size="icon" variant="ghost" aria-label={`Copy link for ${job.title}`} title="Copy link" onClick={() => {
+                            void navigator.clipboard.writeText(`${window.location.origin}/careers/${job.slug}`).then(() => toast.success("Link copied"), () => toast.error("Could not copy link"));
+                          }}><Copy className="size-4" /></Button>
+                        </>
+                      )}
                       <Button size="icon" variant="ghost" aria-label={`Edit ${job.title}`} onClick={() => { setEditing(job); setFormOpen(true); }}><Pencil className="size-4" /></Button>
                       <Button size="icon" variant="ghost" aria-label={`Delete ${job.title}`} onClick={() => setToDelete(job)}><Trash2 className="size-4 text-red-600" /></Button>
                     </TableCell>

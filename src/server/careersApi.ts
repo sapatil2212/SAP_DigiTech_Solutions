@@ -16,6 +16,7 @@ import {
   deleteJob,
   getApplication,
   getJob,
+  getJobBySlug,
   isJobOpen,
   listPublicJobs,
   readApplications,
@@ -167,8 +168,9 @@ async function route(request: Request, url: URL, path: string): Promise<Response
   const publicJob = /^\/api\/careers\/jobs\/([^/]+)$/.exec(path);
   if (publicJob) {
     if (method !== "GET") return err("Method not allowed", 405);
-    const id = publicJob[1];
-    const job = UUID_RE.test(id) ? getJob(id) : undefined;
+    let key = publicJob[1];
+    try { key = decodeURIComponent(key); } catch { /* keep raw */ }
+    const job = UUID_RE.test(key) ? getJob(key) : getJobBySlug(key.toLowerCase());
     if (!job || job.status !== "published") return err("Job not found", 404);
     return json({ job: toPublicJob(job), open: isJobOpen(job) });
   }

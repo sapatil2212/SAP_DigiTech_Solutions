@@ -179,8 +179,8 @@ function CareersPage() {
                 transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.05 }}
               >
                 <Link
-                  to="/careers/$jobId"
-                  params={{ jobId: job.id }}
+                  to="/careers/$slug"
+                  params={{ slug: job.slug }}
                   className="block rounded-2xl border border-slate-200/80 bg-white hover:border-slate-800 hover:shadow-md transition-all p-6"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

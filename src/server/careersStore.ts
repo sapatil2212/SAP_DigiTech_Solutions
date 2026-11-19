@@ -145,24 +145,81 @@ export function withLock<T>(task: () => Promise<T> | T): Promise<T> {
 
 // ───────────── jobs ─────────────
 
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_MAX = 80;
+
+export function isValidSlug(s: string): boolean {
+  return s.length <= SLUG_MAX && SLUG_RE.test(s);
+}
+
 export function slugify(title: string): string {
-  return (
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 80) || "job"
-  );
+  const base = String(title)
+    .replace(/\u00df/g, "ss")
+    .replace(/[\u00e6\u00c6]/g, "ae")
+    .replace(/[\u00f8\u00d8]/g, "o")
+    .replace(/[\u0153\u0152]/g, "oe")
+    .replace(/[\u0111\u0110]/g, "d")
+    .replace(/[\u0142\u0141]/g, "l")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (base.length <= SLUG_MAX) return base || "job";
+  // cap at a word boundary where possible
+  const cut = base.slice(0, SLUG_MAX + 1);
+  const lastDash = cut.lastIndexOf("-");
+  const trimmed = lastDash > 0 ? cut.slice(0, lastDash) : base.slice(0, SLUG_MAX);
+  return trimmed.replace(/-+$/, "") || "job";
+}
+
+/** Returns base, or base-2, base-3, ... not present in `taken`. Result stays within SLUG_MAX. */
+export function uniqueSlug(base: string, taken: Set<string>): string {
+  if (!taken.has(base)) return base;
+  for (let n = 2; ; n++) {
+    const suffix = `-${n}`;
+    const head = base.slice(0, SLUG_MAX - suffix.length).replace(/-+$/, "");
+    const candidate = `${head}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+/** Idempotent: gives every job a valid, unique slug. Returns true if anything changed. */
+function ensureSlugs(jobs: Job[]): boolean {
+  const taken = new Set<string>();
+  let changed = false;
+  const pending: Job[] = [];
+  for (const j of jobs) {
+    if (typeof j.slug === "string" && isValidSlug(j.slug) && !taken.has(j.slug)) taken.add(j.slug);
+    else pending.push(j);
+  }
+  for (const j of pending) {
+    j.slug = uniqueSlug(slugify(j.title || ""), taken);
+    taken.add(j.slug);
+    changed = true;
+  }
+  return changed;
 }
 
 export function readJobs(): Job[] {
-  return readJson<Job[]>(jobsFile(), []);
+  const jobs = readJson<Job[]>(jobsFile(), []);
+  if (ensureSlugs(jobs)) {
+    try {
+      writeJsonAtomic(jobsFile(), jobs);
+    } catch (e) {
+      console.error("Careers slug backfill could not be persisted:", e);
+    }
+  }
+  return jobs;
 }
 
 export function readApplications(): Application[] {
   return readJson<Application[]>(applicationsFile(), []);
 }
 
+export function getJobBySlug(slug: string): Job | undefined {
+  return readJobs().find((j) => j.slug === slug);
+}
 export function getJob(id: string): Job | undefined {
   return readJobs().find((j) => j.id === id);
 }
@@ -215,7 +272,7 @@ export function createJob(fields: JobFields): Promise<Job> {
     const job: Job = {
       ...fields,
       id: randomUUID(),
-      slug: slugify(fields.title),
+      slug: uniqueSlug(slugify(fields.title), new Set(jobs.map((j) => j.slug))),
       status: "draft",
       createdAt: now,
       updatedAt: now,
@@ -236,7 +293,9 @@ export function updateJob(id: string, fields: JobFields): Promise<Job | null> {
       ...prev,
       ...fields,
       id: prev.id,
-      slug: slugify(fields.title),
+      slug: prev.publishedAt
+        ? prev.slug
+        : uniqueSlug(slugify(fields.title), new Set(jobs.filter((_, i) => i !== idx).map((j) => j.slug))),
       status: prev.status,
       createdAt: prev.createdAt,
       publishedAt: prev.publishedAt,

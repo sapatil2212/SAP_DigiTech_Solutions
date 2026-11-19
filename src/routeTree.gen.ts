@@ -22,7 +22,7 @@ import { Route as CareersIndexRouteImport } from './routes/careers.index'
 import { Route as ProductsProductIdRouteImport } from './routes/products/$productId'
 import { Route as PayProductIdRouteImport } from './routes/pay.$productId'
 import { Route as DownloadTokenRouteImport } from './routes/download.$token'
-import { Route as CareersJobIdRouteImport } from './routes/careers.$jobId'
+import { Route as CareersSlugRouteImport } from './routes/careers.$slug'
 
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
@@ -89,9 +89,9 @@ const DownloadTokenRoute = DownloadTokenRouteImport.update({
   path: '/download/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CareersJobIdRoute = CareersJobIdRouteImport.update({
-  id: '/careers/$jobId',
-  path: '/careers/$jobId',
+const CareersSlugRoute = CareersSlugRouteImport.update({
+  id: '/careers/$slug',
+  path: '/careers/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -104,7 +104,7 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof PortfolioRoute
   '/products': typeof ProductsRouteWithChildren
   '/services': typeof ServicesRoute
-  '/careers/$jobId': typeof CareersJobIdRoute
+  '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -119,7 +119,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/portfolio': typeof PortfolioRoute
   '/services': typeof ServicesRoute
-  '/careers/$jobId': typeof CareersJobIdRoute
+  '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -136,7 +136,7 @@ export interface FileRoutesById {
   '/portfolio': typeof PortfolioRoute
   '/products': typeof ProductsRouteWithChildren
   '/services': typeof ServicesRoute
-  '/careers/$jobId': typeof CareersJobIdRoute
+  '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -154,7 +154,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/products'
     | '/services'
-    | '/careers/$jobId'
+    | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
@@ -169,7 +169,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/portfolio'
     | '/services'
-    | '/careers/$jobId'
+    | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
@@ -185,7 +185,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/products'
     | '/services'
-    | '/careers/$jobId'
+    | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
@@ -202,7 +202,7 @@ export interface RootRouteChildren {
   PortfolioRoute: typeof PortfolioRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   ServicesRoute: typeof ServicesRoute
-  CareersJobIdRoute: typeof CareersJobIdRoute
+  CareersSlugRoute: typeof CareersSlugRoute
   DownloadTokenRoute: typeof DownloadTokenRoute
   PayProductIdRoute: typeof PayProductIdRoute
   CareersIndexRoute: typeof CareersIndexRoute
@@ -301,11 +301,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DownloadTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/careers/$jobId': {
-      id: '/careers/$jobId'
-      path: '/careers/$jobId'
-      fullPath: '/careers/$jobId'
-      preLoaderRoute: typeof CareersJobIdRouteImport
+    '/careers/$slug': {
+      id: '/careers/$slug'
+      path: '/careers/$slug'
+      fullPath: '/careers/$slug'
+      preLoaderRoute: typeof CareersSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -334,7 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortfolioRoute: PortfolioRoute,
   ProductsRoute: ProductsRouteWithChildren,
   ServicesRoute: ServicesRoute,
-  CareersJobIdRoute: CareersJobIdRoute,
+  CareersSlugRoute: CareersSlugRoute,
   DownloadTokenRoute: DownloadTokenRoute,
   PayProductIdRoute: PayProductIdRoute,
   CareersIndexRoute: CareersIndexRoute,

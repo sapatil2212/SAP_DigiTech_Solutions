@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowLeft, ArrowRight, Briefcase, Calendar, Check, Clock, MapPin, Users, Wallet, Laptop,
@@ -8,8 +8,10 @@ import { Nav, Footer } from "./index";
 import { ApplyJobModal } from "@/components/ApplyJobModal";
 import { getPublicJob } from "@/api/careersFn";
 
-export const Route = createFileRoute("/careers/$jobId")({
-  loader: ({ params }) => getPublicJob({ data: params.jobId }),
+const SITE_ORIGIN = "https://sapdigitechsolutions.in";
+
+export const Route = createFileRoute("/careers/$slug")({
+  loader: ({ params }) => getPublicJob({ data: params.slug }),
   head: ({ loaderData }) => {
     const job = loaderData?.job;
     if (!job) {
@@ -24,7 +26,9 @@ export const Route = createFileRoute("/careers/$jobId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: `${SITE_ORIGIN}/careers/${job.slug}` },
       ],
+      links: [{ rel: "canonical", href: `${SITE_ORIGIN}/careers/${job.slug}` }],
     };
   },
   component: JobDetailPage,
@@ -71,6 +75,12 @@ function JobDetailPage() {
   const result = Route.useLoaderData();
   const [applyOpen, setApplyOpen] = useState(false);
   const job = result.job;
+  const navigate = useNavigate();
+  const redirectSlug = result.redirectSlug;
+
+  useEffect(() => {
+    if (redirectSlug) void navigate({ to: "/careers/$slug", params: { slug: redirectSlug }, replace: true });
+  }, [redirectSlug, navigate]);
 
   if (!job || result.status === "notfound") return <ClosedState />;
   if (result.status === "closed") return <ClosedState title={job.title} />;
