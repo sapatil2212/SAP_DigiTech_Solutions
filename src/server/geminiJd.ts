@@ -164,8 +164,9 @@ const RESPONSE_SCHEMA = {
     title: { type: "STRING" },
     department: { type: "STRING" },
     location: { type: "STRING" },
-    jobType: { type: "STRING", enum: [...JOB_TYPES, ""] },
-    workMode: { type: "STRING", enum: [...WORK_MODES, ""] },
+    // Gemini rejects empty strings in enum lists (HTTP 400), so absent values are simply omitted.
+    jobType: { type: "STRING", enum: [...JOB_TYPES] },
+    workMode: { type: "STRING", enum: [...WORK_MODES] },
     experience: { type: "STRING" },
     salaryRange: { type: "STRING" },
     summary: { type: "STRING" },
@@ -256,8 +257,22 @@ export async function analyzeJd(kind: "pdf" | "docx" | "txt", buf: Buffer): Prom
   }
 
   if (!res.ok) {
-    console.error(`Gemini API error: status ${res.status}`);
-    throw new JdError(`AI analysis failed (status ${res.status})`, 502);
+    let reason = "";
+    try {
+      const e = (await res.json())?.error;
+      const detail = `${e?.status ?? ""} ${String(e?.message ?? "")}`.trim().replace(/\s+/g, " ");
+      console.error(`Gemini API error: status ${res.status} ${detail.split(apiKey).join("***").slice(0, 500)}`);
+      reason = String(e?.message ?? "").split(apiKey).join("").replace(/\s+/g, " ").slice(0, 120);
+    } catch {
+      console.error(`Gemini API error: status ${res.status}`);
+    }
+    const safe =
+      res.status === 404 ? "the configured AI model is unavailable (check GEMINI_MODEL)"
+      : res.status === 401 || res.status === 403 ? "the Gemini API key was rejected"
+      : res.status === 429 ? "the Gemini quota was exceeded, try again later"
+      : res.status === 400 ? `the request was rejected${reason ? `: ${reason}` : ""}`
+      : "";
+    throw new JdError(`AI analysis failed (status ${res.status}${safe ? `, ${safe}` : ""})`, 502);
   }
 
   const unreadable = new JdError("AI could not extract fields from this document", 422);
