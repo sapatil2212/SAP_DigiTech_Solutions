@@ -13,14 +13,15 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as CareersRouteImport } from './routes/careers'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProductsIndexRouteImport } from './routes/products/index'
+import { Route as CareersIndexRouteImport } from './routes/careers.index'
 import { Route as ProductsProductIdRouteImport } from './routes/products/$productId'
 import { Route as PayProductIdRouteImport } from './routes/pay.$productId'
 import { Route as DownloadTokenRouteImport } from './routes/download.$token'
+import { Route as CareersJobIdRouteImport } from './routes/careers.$jobId'
 
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
@@ -40,11 +41,6 @@ const PortfolioRoute = PortfolioRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CareersRoute = CareersRouteImport.update({
-  id: '/careers',
-  path: '/careers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -67,6 +63,11 @@ const ProductsIndexRoute = ProductsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProductsRoute,
 } as any)
+const CareersIndexRoute = CareersIndexRouteImport.update({
+  id: '/careers/',
+  path: '/careers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
   id: '/$productId',
   path: '/$productId',
@@ -82,32 +83,39 @@ const DownloadTokenRoute = DownloadTokenRouteImport.update({
   path: '/download/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareersJobIdRoute = CareersJobIdRouteImport.update({
+  id: '/careers/$jobId',
+  path: '/careers/$jobId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/portfolio': typeof PortfolioRoute
   '/products': typeof ProductsRouteWithChildren
   '/services': typeof ServicesRoute
+  '/careers/$jobId': typeof CareersJobIdRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/careers/': typeof CareersIndexRoute
   '/products/': typeof ProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/portfolio': typeof PortfolioRoute
   '/services': typeof ServicesRoute
+  '/careers/$jobId': typeof CareersJobIdRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/careers': typeof CareersIndexRoute
   '/products': typeof ProductsIndexRoute
 }
 export interface FileRoutesById {
@@ -115,14 +123,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/portfolio': typeof PortfolioRoute
   '/products': typeof ProductsRouteWithChildren
   '/services': typeof ServicesRoute
+  '/careers/$jobId': typeof CareersJobIdRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/careers/': typeof CareersIndexRoute
   '/products/': typeof ProductsIndexRoute
 }
 export interface FileRouteTypes {
@@ -131,41 +140,44 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
-    | '/careers'
     | '/contact'
     | '/portfolio'
     | '/products'
     | '/services'
+    | '/careers/$jobId'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/careers/'
     | '/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/admin'
-    | '/careers'
     | '/contact'
     | '/portfolio'
     | '/services'
+    | '/careers/$jobId'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/careers'
     | '/products'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/admin'
-    | '/careers'
     | '/contact'
     | '/portfolio'
     | '/products'
     | '/services'
+    | '/careers/$jobId'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/careers/'
     | '/products/'
   fileRoutesById: FileRoutesById
 }
@@ -173,13 +185,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
-  CareersRoute: typeof CareersRoute
   ContactRoute: typeof ContactRoute
   PortfolioRoute: typeof PortfolioRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   ServicesRoute: typeof ServicesRoute
+  CareersJobIdRoute: typeof CareersJobIdRoute
   DownloadTokenRoute: typeof DownloadTokenRoute
   PayProductIdRoute: typeof PayProductIdRoute
+  CareersIndexRoute: typeof CareersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,13 +225,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/careers': {
-      id: '/careers'
-      path: '/careers'
-      fullPath: '/careers'
-      preLoaderRoute: typeof CareersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -247,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsIndexRouteImport
       parentRoute: typeof ProductsRoute
     }
+    '/careers/': {
+      id: '/careers/'
+      path: '/careers'
+      fullPath: '/careers/'
+      preLoaderRoute: typeof CareersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/products/$productId': {
       id: '/products/$productId'
       path: '/$productId'
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/download/$token'
       fullPath: '/download/$token'
       preLoaderRoute: typeof DownloadTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/careers/$jobId': {
+      id: '/careers/$jobId'
+      path: '/careers/$jobId'
+      fullPath: '/careers/$jobId'
+      preLoaderRoute: typeof CareersJobIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -289,13 +309,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
-  CareersRoute: CareersRoute,
   ContactRoute: ContactRoute,
   PortfolioRoute: PortfolioRoute,
   ProductsRoute: ProductsRouteWithChildren,
   ServicesRoute: ServicesRoute,
+  CareersJobIdRoute: CareersJobIdRoute,
   DownloadTokenRoute: DownloadTokenRoute,
   PayProductIdRoute: PayProductIdRoute,
+  CareersIndexRoute: CareersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -26,7 +26,7 @@ function loadEnvFallback(): Record<string, string> {
   }
 }
 
-function getEnvVar(key: string, fallback = ""): string {
+export function getEnvVar(key: string, fallback = ""): string {
   const env = loadEnvFallback();
   const altKey = key.startsWith("SMTP_")
     ? key.replace("SMTP_", "EMAIL_")
@@ -456,3 +456,61 @@ export async function sendAdminPurchaseNotificationEmail(
 }
 
 
+
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export interface NewApplicationAlertParams {
+  fullName: string;
+  email: string;
+  jobTitle: string;
+  location: string;
+  experience: string;
+}
+
+/**
+ * Notify admin of a new job application. Silent no-op when SMTP is not configured.
+ */
+export async function sendAdminNewApplicationEmail(
+  params: NewApplicationAlertParams
+): Promise<boolean> {
+  const smtpUser = getEnvVar("SMTP_USER");
+  const smtpPass = getEnvVar("SMTP_PASS");
+  const adminEmail = getEnvVar("ADMIN_EMAIL") || smtpUser;
+  if (!smtpUser || !smtpPass || !adminEmail) return false;
+
+  try {
+    const port = parseInt(getEnvVar("SMTP_PORT", "587"), 10);
+    const transporter = nodemailer.createTransport({
+      host: getEnvVar("SMTP_HOST", "smtp.gmail.com"),
+      port,
+      secure: port === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+    const e = escapeHtml;
+    await transporter.sendMail({
+      from: `"SAP DigiTech Careers" <${smtpUser}>`,
+      to: adminEmail,
+      subject: `New job application: ${params.jobTitle.replace(/[\r\n]+/g, " ")}`,
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e293b">
+<h3>New application received</h3>
+<p><strong>Job:</strong> ${e(params.jobTitle)}<br/>
+<strong>Name:</strong> ${e(params.fullName)}<br/>
+<strong>Email:</strong> ${e(params.email)}<br/>
+<strong>Location:</strong> ${e(params.location)}<br/>
+<strong>Experience:</strong> ${e(params.experience)}</p>
+<p>Review the CV in the admin dashboard under Careers ? Applicants.</p></div>`,
+    });
+    return true;
+  } catch (err) {
+    console.error("Careers admin email failed:", err instanceof Error ? err.message : "unknown error");
+    return false;
+  }
+}

@@ -107,7 +107,7 @@ export function Nav() {
     if (path === "/about") return "about";
     if (path === "/services") return "services";
     if (path.startsWith("/products")) return "products";
-    if (path === "/careers") return "careers";
+    if (path === "/careers" || path.startsWith("/careers/")) return "careers";
     if (path === "/portfolio") return "portfolio";
     if (path === "/contact") return "contact";
     if (window.location.hash) return window.location.hash.replace("#", "") || "home";
@@ -138,7 +138,7 @@ export function Nav() {
       if (path === "/about") { setActive("about"); return; }
       if (path === "/services") { setActive("services"); return; }
       if (path.startsWith("/products")) { setActive("products"); return; }
-      if (path === "/careers") { setActive("careers"); return; }
+      if (path === "/careers" || path.startsWith("/careers/")) { setActive("careers"); return; }
       if (path === "/portfolio") { setActive("portfolio"); return; }
       if (path === "/contact") { setActive("contact"); return; }
       if (window.location.hash) {

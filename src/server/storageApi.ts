@@ -24,6 +24,7 @@ import {
   type ProductPriceOverride,
 } from "./storageManager";
 import { sendCustomerDownloadEmail, sendAdminPurchaseNotificationEmail } from "./emailService";
+import { handleCareersApi } from "./careersApi";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,6 +41,10 @@ const corsHeaders = {
 export async function handleStorageApi(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname;
+
+  // Careers API (same-origin only, handled before the generic wildcard CORS preflight)
+  const careersResponse = await handleCareersApi(request);
+  if (careersResponse) return careersResponse;
 
   // Handle CORS preflight
   if (request.method === "OPTIONS") {

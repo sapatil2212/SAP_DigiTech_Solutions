@@ -16,6 +16,7 @@ function devApiMiddleware(): Plugin {
         if (
           rawUrl.startsWith("/api/products") ||
           rawUrl.startsWith("/api/admin/") ||
+          rawUrl.startsWith("/api/careers") ||
           rawUrl.startsWith("/api/download/") ||
           rawUrl.startsWith("/api/package-info/") ||
           rawUrl.startsWith("/api/payment/") ||
