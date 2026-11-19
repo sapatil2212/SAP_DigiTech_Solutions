@@ -69,3 +69,10 @@ Test rows were tagged `E2E-TEST` / `pay_E2E` / `order_E2E`, removed by exact id 
 - The throttle is per process and in memory, as for the careers endpoints.
 - Orders that are created but never paid stay in `payment_orders` with status `created`. No cleanup job was added.
 - Deployment: run `npm run db:migrate` on the VPS before starting the new build, otherwise `/api/payment/order` fails with a table-missing error.
+
+## Independent review outcome
+Reviewed in `10-review.md` against `git diff b616abf 3826113`. **Verdict: APPROVED.** There were no blocking findings. The four findings below are non-blocking, and none of them changed the code.
+1. No real-Razorpay verification (confirmed). Not addressed in code. This is already listed under "Mode used and still unverified". Before go-live, run one real order and checkout in test mode. Check the account's auto-capture setting. With manual capture, set `RAZORPAY_ACCEPT_AUTHORIZED=true`.
+2. Unpaid `created` orders accumulate (confirmed). Deferred. A periodic delete of old `created` rows can be added later, and the `(status, createdAt)` index supports it.
+3. Order throttle keyed on `x-forwarded-for` (likely). Deferred. The limit is per process and in memory. Make sure nginx overwrites the header.
+4. Deploy order (informational). Run `npm run db:migrate` on the VPS before starting the new build.
