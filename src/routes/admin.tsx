@@ -8,9 +8,10 @@ import {
   ChevronRight, ChevronLeft, Eye, Shield, Terminal,
   CheckCircle, AlertCircle, CreditCard, Link as LinkIcon, Share2, Plus, Clock, MessageSquare,
   Sparkles, Globe, Tag, Code, HelpCircle, Info, List, DollarSign, Wrench, FileText,
-  Users, Phone, Mail, MapPin, Receipt, ShoppingBag, Briefcase, LogOut
+  Users, Phone, Mail, MapPin, Receipt, ShoppingBag, Briefcase, LogOut, TrendingUp
 } from "lucide-react";
 import { CareersManager } from "@/components/admin/CareersManager";
+import { SalesAdmin } from "@/components/admin/SalesAdmin";
 import { getAdminSession } from "@/api/adminAuthFn";
 import { ADMIN_LOGIN, adminLogout, handleSessionExpired, installAdminUnauthorizedHandler } from "@/lib/adminSession";
 import {
@@ -132,7 +133,7 @@ const getInitialProducts = (): AdminProductItem[] => {
   }));
 };
 
-type NavigationTab = "overview" | "orders" | "packages" | "payment-links" | "upload" | "products" | "careers" | "telemetry" | "server";
+type NavigationTab = "overview" | "orders" | "packages" | "payment-links" | "upload" | "products" | "careers" | "sales" | "telemetry" | "server";
 type SortField = "uploadedAt" | "productName" | "fileSizeBytes" | "downloadCount" | "version";
 type SortOrder = "asc" | "desc";
 
@@ -843,6 +844,7 @@ function AdminStorageDashboard() {
     { id: "upload", label: "Upload Release", icon: Upload },
     { id: "products", label: "SaaS Catalog", icon: Box },
     { id: "careers", label: "Careers", icon: Briefcase },
+    { id: "sales", label: "Sales Management", icon: TrendingUp },
     { id: "telemetry", label: "Telemetry & Logs", icon: Activity },
     { id: "server", label: "VPS & Security", icon: Server },
   ] as const;
@@ -1082,6 +1084,7 @@ function AdminStorageDashboard() {
                 {activeTab === "upload" && "Upload New Release Archive"}
                 {activeTab === "products" && "SaaS Products Repository"}
                 {activeTab === "careers" && "Careers & Applicants"}
+                {activeTab === "sales" && "Sales Management"}
                 {activeTab === "telemetry" && "Download Telemetry & Security"}
                 {activeTab === "server" && "VPS Infrastructure & Health"}
               </h1>
@@ -1093,6 +1096,7 @@ function AdminStorageDashboard() {
                 {activeTab === "upload" && "Deploy verified .zip packages to VPS root with token-protected links."}
                 {activeTab === "products" && "Status of source code archives for all 6 commercial SaaS platforms."}
                 {activeTab === "careers" && "Publish job listings and review applicants."}
+                {activeTab === "sales" && "Manage sales executives, managers and sales performance."}
                 {activeTab === "telemetry" && "Live download counters and access logs for verified customers."}
                 {activeTab === "server" && "File system paths, security headers, and token inspection tools."}
               </p>
@@ -2304,6 +2308,7 @@ function AdminStorageDashboard() {
           )}
 
           {activeTab === "careers" && <CareersManager />}
+          {activeTab === "sales" && <SalesAdmin />}
 
           {/* ───────────────────── TAB 5: TELEMETRY & LOGS ───────────────────── */}
           {activeTab === "telemetry" && (

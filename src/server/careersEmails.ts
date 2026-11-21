@@ -5,9 +5,9 @@ import { getEnvVar } from "./emailService";
 import { cvPath, type Application, type Job } from "./careersStore";
 
 const MAX_ATTACH_BYTES = 5 * 1024 * 1024;
-const BRAND = "SAP DigiTech Solutions";
-const ORANGE = "#FF6B00";
-const FONT = "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+export const BRAND = "SAP DigiTech Solutions";
+export const ORANGE = "#FF6B00";
+export const FONT = "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
 
 export const escapeHtml = (v: unknown): string =>
   String(v ?? "")
@@ -52,13 +52,13 @@ function formatIst(iso: string): string {
   })} IST`;
 }
 
-function siteOrigin(requestOrigin: string): string {
+export function siteOrigin(requestOrigin: string): string {
   const configured = getEnvVar("SITE_URL") || getEnvVar("PUBLIC_SITE_URL") || getEnvVar("APP_URL");
   const base = safeHttpUrl(configured) || requestOrigin;
   return base.replace(/\/+$/, "");
 }
 
-function createTransport(user: string, pass: string) {
+export function createTransport(user: string, pass: string) {
   const port = parseInt(getEnvVar("SMTP_PORT", "587"), 10);
   return nodemailer.createTransport({
     host: getEnvVar("SMTP_HOST", "smtp.gmail.com"),
@@ -71,9 +71,9 @@ function createTransport(user: string, pass: string) {
   });
 }
 
-type Row = [label: string, value: string | undefined, href?: string | null];
+export type Row = [label: string, value: string | undefined, href?: string | null];
 
-function rowsHtml(rows: Row[]): string {
+export function rowsHtml(rows: Row[]): string {
   return rows
     .filter(([, v]) => v && v.trim())
     .map(([label, value, href]) => {
@@ -94,7 +94,7 @@ function rowsText(rows: Row[]): string {
     .join("\n");
 }
 
-function layout(opts: { title: string; badge: string; bodyHtml: string; footerHtml: string }): string {
+export function layout(opts: { title: string; badge: string; bodyHtml: string; footerHtml: string }): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -121,13 +121,13 @@ function layout(opts: { title: string; badge: string; bodyHtml: string; footerHt
 </html>`;
 }
 
-function button(href: string, label: string): string {
+export function button(href: string, label: string): string {
   return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:6px 0 4px 0;"><tr><td style="background-color:${ORANGE};">
 <a href="${escapeHtml(href)}" target="_blank" style="display:inline-block;padding:10px 20px;font-family:${FONT};font-size:14px;font-weight:500;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
 
-function logoAttachment() {
+export function logoAttachment() {
   const logoPath = resolve(process.cwd(), "public/logo/sap_logo.png");
   return existsSync(logoPath) ? [{ filename: "sap_logo.png", path: logoPath, cid: "sap_logo" }] : [];
 }

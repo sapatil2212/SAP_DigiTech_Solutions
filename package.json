@@ -14,7 +14,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:import": "tsx scripts/import-json-to-mysql.ts",
-    "db:guard-check": "tsx scripts/db-guard-check.ts"
+    "db:guard-check": "tsx scripts/db-guard-check.ts",
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

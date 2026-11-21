@@ -203,3 +203,76 @@ model PaymentOrder {
   @@index([status, createdAt])
   @@map("payment_orders")
 }
+
+// Employee portal accounts + onboarding (/login, /signup, /onboarding)
+model Employee {
+  id                    String    @id @db.Char(36)
+  employeeCode          String    @unique @db.VarChar(20)
+  email                 String    @unique @db.VarChar(254)
+  passwordHash          String    @db.VarChar(255)
+  fullName              String    @db.VarChar(100)
+  phone                 String    @db.VarChar(30)
+  department            String    @db.VarChar(80)
+  designation           String    @db.VarChar(100)
+  employmentType        String    @db.VarChar(20)
+  expectedJoiningDate   DateTime? @db.Date
+  onboardingStatus      String    @default("not_started") @db.VarChar(20)
+  onboardingData        Json
+  policiesAcceptedAt    DateTime? @db.DateTime(3)
+  onboardingSubmittedAt DateTime? @db.DateTime(3)
+  lastLoginAt           DateTime? @db.DateTime(3)
+  createdAt             DateTime  @default(now()) @db.DateTime(3)
+  updatedAt             DateTime  @updatedAt @db.DateTime(3)
+  role                  String    @default("staff") @db.VarChar(12)
+  isActive              Boolean   @default(true)
+  territory             String?   @db.VarChar(80)
+  joiningDate           DateTime? @db.Date
+  managerId             String?   @db.Char(36)
+  manager               Employee? @relation("SalesTeam", fields: [managerId], references: [id], onDelete: SetNull)
+  team                  Employee[] @relation("SalesTeam")
+  salesLeads            SalesLead[]
+
+  @@index([onboardingStatus, createdAt])
+  @@index([role, isActive])
+  @@index([managerId])
+  @@map("employees")
+}
+
+// Sales executive dashboard: leads owned by one employee
+model SalesLead {
+  id           String    @id @db.Char(36)
+  employeeId   String    @db.Char(36)
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  name         String    @db.VarChar(100)
+  company      String    @default("") @db.VarChar(120)
+  phone        String    @default("") @db.VarChar(30)
+  email        String    @default("") @db.VarChar(254)
+  source       String    @db.VarChar(20)
+  stage        String    @default("New") @db.VarChar(12)
+  value        Decimal   @default(0) @db.Decimal(14, 2)
+  nextFollowUp DateTime? @db.Date
+  notes        String    @default("") @db.VarChar(500)
+  createdAt    DateTime  @default(now()) @db.DateTime(3)
+  updatedAt    DateTime  @updatedAt @db.DateTime(3)
+
+  @@index([employeeId, stage])
+  @@index([employeeId, nextFollowUp])
+  @@map("sales_leads")
+}
+
+// Append-only record of privileged actions (admin and manager changes)
+model AuditLog {
+  id         String   @id @db.Char(36)
+  actorType  String   @db.VarChar(12)
+  actorId    String   @db.VarChar(36)
+  actorLabel String   @db.VarChar(254)
+  action     String   @db.VarChar(60)
+  entity     String   @db.VarChar(40)
+  entityId   String   @db.VarChar(36)
+  meta       Json?
+  createdAt  DateTime @default(now()) @db.DateTime(3)
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

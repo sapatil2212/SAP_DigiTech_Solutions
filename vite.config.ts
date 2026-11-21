@@ -18,6 +18,8 @@ function devApiMiddleware(): Plugin {
           rawUrl.startsWith("/api/pricing") ||
           rawUrl.startsWith("/api/admin/") ||
           rawUrl.startsWith("/api/auth") ||
+          rawUrl.startsWith("/api/employee") ||
+          rawUrl.startsWith("/api/sales") ||
           rawUrl.startsWith("/api/careers") ||
           rawUrl.startsWith("/api/download/") ||
           rawUrl.startsWith("/api/package-info/") ||

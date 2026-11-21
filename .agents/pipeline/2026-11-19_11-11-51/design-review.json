@@ -1,0 +1,18 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    { "id": 1, "severity": "MEDIUM", "title": "Duplicate guard outside the lock; withLock must survive rejected tasks", "fix": "Do duplicate check, CV write and append inside one withLock section; make the chain tolerate rejections." },
+    { "id": 2, "severity": "MEDIUM", "title": "Login throttle bypassable via spoofed x-forwarded-for; token key derived from password", "fix": "Add a global failed-login limiter; use ADMIN_AUTH_SECRET or per-process random key; define exp and timingSafeEqual with length check." },
+    { "id": 3, "severity": "MEDIUM", "title": "ADMIN_PASSWORD absent from .env so feature is unusable on delivery; no verification path", "fix": "Show actionable 503 message in UI, tell user in final report, verify using process env var rather than editing .env." },
+    { "id": 4, "severity": "MEDIUM", "title": "public max-age=60 on job list contradicts AC4/AC5", "fix": "Use no-store or max-age=0 must-revalidate on public job GETs." },
+    { "id": 5, "severity": "MEDIUM", "title": "Draft schema vs Job enum types undefined placeholder", "fix": "jobType/workMode may be empty string in drafts; draft requires only title; publish schema requires all." },
+    { "id": 6, "severity": "MEDIUM", "title": "DOCX extractor unbounded (zip bomb, zip64, stored entries)", "fix": "Cap inflateRawSync maxOutputLength, use central directory sizes, support methods 0/8 only, 422 otherwise." },
+    { "id": 7, "severity": "NIT", "title": "PUT and publish both set status", "fix": "PUT ignores status; only /publish changes status and publishedAt." },
+    { "id": 8, "severity": "NIT", "title": "toPublicJob allow-list not enumerated", "fix": "List the exact public fields." },
+    { "id": 9, "severity": "NIT", "title": "Rate-limit counting unspecified", "fix": "Count every request passing the Content-Length check, including honeypot hits." },
+    { "id": 10, "severity": "NIT", "title": "Deadline timezone", "fix": "State UTC inclusive or use Asia/Kolkata." },
+    { "id": 11, "severity": "NIT", "title": "No pre-parse size cap on analyze-jd", "fix": "Apply the 6 MB Content-Length check before formData()." },
+    { "id": 12, "severity": "NIT", "title": "admin.tsx header blocks are && chains, not ternaries", "fix": "Add one line to each chain." },
+    { "id": 13, "severity": "NIT", "title": "Nav highlight on /careers/:id, silent storage fallback, busy-wait retry", "fix": "Update Nav path checks, document fallback dir, use Atomics.wait." }
+  ]
+}

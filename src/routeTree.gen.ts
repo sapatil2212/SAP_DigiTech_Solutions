@@ -9,24 +9,62 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as ShippingRouteImport } from './routes/shipping'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SalesRouteImport } from './routes/sales'
+import { Route as RefundRouteImport } from './routes/refund'
 import { Route as ProductsRouteImport } from './routes/products'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SalesIndexRouteImport } from './routes/sales.index'
 import { Route as ProductsIndexRouteImport } from './routes/products/index'
 import { Route as CareersIndexRouteImport } from './routes/careers.index'
+import { Route as SalesTeamRouteImport } from './routes/sales.team'
+import { Route as SalesProfileRouteImport } from './routes/sales.profile'
 import { Route as ProductsProductIdRouteImport } from './routes/products/$productId'
 import { Route as PayProductIdRouteImport } from './routes/pay.$productId'
 import { Route as DownloadTokenRouteImport } from './routes/download.$token'
 import { Route as CareersSlugRouteImport } from './routes/careers.$slug'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShippingRoute = ShippingRouteImport.update({
+  id: '/shipping',
+  path: '/shipping',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalesRoute = SalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundRoute = RefundRouteImport.update({
+  id: '/refund',
+  path: '/refund',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductsRoute = ProductsRouteImport.update({
@@ -34,9 +72,34 @@ const ProductsRoute = ProductsRouteImport.update({
   path: '/products',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortfolioRoute = PortfolioRouteImport.update({
   id: '/portfolio',
   path: '/portfolio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -64,6 +127,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SalesIndexRoute = SalesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SalesRoute,
+} as any)
 const ProductsIndexRoute = ProductsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,6 +141,16 @@ const CareersIndexRoute = CareersIndexRouteImport.update({
   id: '/careers/',
   path: '/careers/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SalesTeamRoute = SalesTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => SalesRoute,
+} as any)
+const SalesProfileRoute = SalesProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SalesRoute,
 } as any)
 const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
   id: '/$productId',
@@ -101,15 +179,28 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/admin-login': typeof AdminLoginRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/portfolio': typeof PortfolioRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRouteWithChildren
+  '/refund': typeof RefundRoute
+  '/sales': typeof SalesRouteWithChildren
   '/services': typeof ServicesRoute
+  '/shipping': typeof ShippingRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/sales/profile': typeof SalesProfileRoute
+  '/sales/team': typeof SalesTeamRoute
   '/careers/': typeof CareersIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/sales/': typeof SalesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,14 +208,26 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/admin-login': typeof AdminLoginRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/portfolio': typeof PortfolioRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/services': typeof ServicesRoute
+  '/shipping': typeof ShippingRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/sales/profile': typeof SalesProfileRoute
+  '/sales/team': typeof SalesTeamRoute
   '/careers': typeof CareersIndexRoute
   '/products': typeof ProductsIndexRoute
+  '/sales': typeof SalesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,15 +236,28 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/admin-login': typeof AdminLoginRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/portfolio': typeof PortfolioRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRouteWithChildren
+  '/refund': typeof RefundRoute
+  '/sales': typeof SalesRouteWithChildren
   '/services': typeof ServicesRoute
+  '/shipping': typeof ShippingRoute
+  '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/download/$token': typeof DownloadTokenRoute
   '/pay/$productId': typeof PayProductIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
+  '/sales/profile': typeof SalesProfileRoute
+  '/sales/team': typeof SalesTeamRoute
   '/careers/': typeof CareersIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/sales/': typeof SalesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,15 +267,28 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin-login'
     | '/contact'
+    | '/cookies'
+    | '/login'
+    | '/onboarding'
     | '/portfolio'
+    | '/pricing'
+    | '/privacy'
     | '/products'
+    | '/refund'
+    | '/sales'
     | '/services'
+    | '/shipping'
+    | '/signup'
+    | '/terms'
     | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/sales/profile'
+    | '/sales/team'
     | '/careers/'
     | '/products/'
+    | '/sales/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -167,14 +296,26 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin-login'
     | '/contact'
+    | '/cookies'
+    | '/login'
+    | '/onboarding'
     | '/portfolio'
+    | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/services'
+    | '/shipping'
+    | '/signup'
+    | '/terms'
     | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/sales/profile'
+    | '/sales/team'
     | '/careers'
     | '/products'
+    | '/sales'
   id:
     | '__root__'
     | '/'
@@ -182,15 +323,28 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin-login'
     | '/contact'
+    | '/cookies'
+    | '/login'
+    | '/onboarding'
     | '/portfolio'
+    | '/pricing'
+    | '/privacy'
     | '/products'
+    | '/refund'
+    | '/sales'
     | '/services'
+    | '/shipping'
+    | '/signup'
+    | '/terms'
     | '/careers/$slug'
     | '/download/$token'
     | '/pay/$productId'
     | '/products/$productId'
+    | '/sales/profile'
+    | '/sales/team'
     | '/careers/'
     | '/products/'
+    | '/sales/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -199,9 +353,19 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AdminLoginRoute: typeof AdminLoginRoute
   ContactRoute: typeof ContactRoute
+  CookiesRoute: typeof CookiesRoute
+  LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
   PortfolioRoute: typeof PortfolioRoute
+  PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProductsRoute: typeof ProductsRouteWithChildren
+  RefundRoute: typeof RefundRoute
+  SalesRoute: typeof SalesRouteWithChildren
   ServicesRoute: typeof ServicesRoute
+  ShippingRoute: typeof ShippingRoute
+  SignupRoute: typeof SignupRoute
+  TermsRoute: typeof TermsRoute
   CareersSlugRoute: typeof CareersSlugRoute
   DownloadTokenRoute: typeof DownloadTokenRoute
   PayProductIdRoute: typeof PayProductIdRoute
@@ -210,11 +374,46 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shipping': {
+      id: '/shipping'
+      path: '/shipping'
+      fullPath: '/shipping'
+      preLoaderRoute: typeof ShippingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sales': {
+      id: '/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof SalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refund': {
+      id: '/refund'
+      path: '/refund'
+      fullPath: '/refund'
+      preLoaderRoute: typeof RefundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products': {
@@ -224,11 +423,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/portfolio': {
       id: '/portfolio'
       path: '/portfolio'
       fullPath: '/portfolio'
       preLoaderRoute: typeof PortfolioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -266,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sales/': {
+      id: '/sales/'
+      path: '/'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof SalesIndexRouteImport
+      parentRoute: typeof SalesRoute
+    }
     '/products/': {
       id: '/products/'
       path: '/'
@@ -279,6 +520,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/careers/'
       preLoaderRoute: typeof CareersIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/sales/team': {
+      id: '/sales/team'
+      path: '/team'
+      fullPath: '/sales/team'
+      preLoaderRoute: typeof SalesTeamRouteImport
+      parentRoute: typeof SalesRoute
+    }
+    '/sales/profile': {
+      id: '/sales/profile'
+      path: '/profile'
+      fullPath: '/sales/profile'
+      preLoaderRoute: typeof SalesProfileRouteImport
+      parentRoute: typeof SalesRoute
     }
     '/products/$productId': {
       id: '/products/$productId'
@@ -325,15 +580,39 @@ const ProductsRouteWithChildren = ProductsRoute._addFileChildren(
   ProductsRouteChildren,
 )
 
+interface SalesRouteChildren {
+  SalesProfileRoute: typeof SalesProfileRoute
+  SalesTeamRoute: typeof SalesTeamRoute
+  SalesIndexRoute: typeof SalesIndexRoute
+}
+
+const SalesRouteChildren: SalesRouteChildren = {
+  SalesProfileRoute: SalesProfileRoute,
+  SalesTeamRoute: SalesTeamRoute,
+  SalesIndexRoute: SalesIndexRoute,
+}
+
+const SalesRouteWithChildren = SalesRoute._addFileChildren(SalesRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   AdminLoginRoute: AdminLoginRoute,
   ContactRoute: ContactRoute,
+  CookiesRoute: CookiesRoute,
+  LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
   PortfolioRoute: PortfolioRoute,
+  PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   ProductsRoute: ProductsRouteWithChildren,
+  RefundRoute: RefundRoute,
+  SalesRoute: SalesRouteWithChildren,
   ServicesRoute: ServicesRoute,
+  ShippingRoute: ShippingRoute,
+  SignupRoute: SignupRoute,
+  TermsRoute: TermsRoute,
   CareersSlugRoute: CareersSlugRoute,
   DownloadTokenRoute: DownloadTokenRoute,
   PayProductIdRoute: PayProductIdRoute,

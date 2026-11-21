@@ -31,6 +31,9 @@ import {
 import { sendCustomerDownloadEmail, sendAdminPurchaseNotificationEmail } from "./emailService";
 import { handleCareersApi } from "./careersApi";
 import { handleAuthApi, requireAdmin } from "./adminAuth";
+import { handleEmployeeApi } from "./employeeApi";
+import { handleSalesApi } from "./salesApi";
+import { handleAdminSalesApi } from "./adminSalesApi";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -77,6 +80,14 @@ export async function handleStorageApi(request: Request): Promise<Response | nul
   // Super admin auth API (/api/auth/*)
   const authResponse = await handleAuthApi(request);
   if (authResponse) return authResponse;
+
+  // Employee portal API (/api/employee/*, same-origin only)
+  const employeeResponse = await handleEmployeeApi(request);
+  if (employeeResponse) return employeeResponse;
+
+  // Sales portal API (/api/sales/*, employee session)
+  const salesResponse = await handleSalesApi(request);
+  if (salesResponse) return salesResponse;
 
   // Careers API (same-origin only, handled before the generic wildcard CORS preflight)
   const careersResponse = await handleCareersApi(request);

@@ -2455,14 +2455,32 @@ export function Footer() {
 
   const getLinkHref = (name: string) => {
     switch (name) {
-      case "About": return "/about";
-      case "Careers": return "/careers";
-      case "Products": return "/products";
-      case "Contact": return "/contact";
+      case "About":
+      case "About Us":
+        return "/about";
+      case "Pricing":
+        return "/pricing";
+      case "Careers":
+        return "/careers";
+      case "Products":
+        return "/products";
+      case "Contact":
+        return "/contact";
+      case "Privacy Policy":
+        return "/privacy";
+      case "Terms & Conditions":
+        return "/terms";
+      case "Refund Policy":
+        return "/refund";
+      case "Shipping & Delivery":
+        return "/shipping";
+      case "Cookie Policy":
+        return "/cookies";
       case "Services":
       case "Performance Marketing":
       case "AI Automation":
       case "Websites":
+      case "Web Development":
       case "Branding":
         return "/services";
       case "Healthcare":
@@ -2482,8 +2500,8 @@ export function Footer() {
     <footer className="relative bg-[#080C16] text-white border-t border-slate-800/80">
       <div className="container-1280 relative pt-12 sm:pt-16 pb-24 sm:pb-12">
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-8 items-start">
-          {/* Brand column (Left - 4 cols) */}
-          <div className="lg:col-span-4">
+          {/* Brand column (Left - 3 cols) */}
+          <div className="lg:col-span-3">
             <a href="/#home" className="inline-block">
               <img src="/logo/sap_logo_dark.png" alt="SAP DigiTech Solutions Logo" className="h-8 md:h-9 object-contain" />
             </a>
@@ -2496,12 +2514,23 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Links columns (Middle - 5 cols) */}
-          <div className="lg:col-span-5 grid grid-cols-3 gap-4 sm:gap-6">
+          {/* Links columns (Middle - 6 cols) */}
+          <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
             <div>
               <p className="text-[0.72rem] uppercase tracking-[0.16em] font-semibold text-slate-300">Company</p>
               <ul className="mt-4 space-y-2.5">
-                {["About", "Careers", "Products", "Services", "Contact"].map((l) => (
+                {["About Us", "Pricing", "Products", "Careers", "Contact"].map((l) => (
+                  <li key={l}>
+                    <a href={getLinkHref(l)} className="text-xs text-slate-400 hover:text-white transition-colors duration-150 block">{l}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-[0.72rem] uppercase tracking-[0.16em] font-semibold text-slate-300">Legal</p>
+              <ul className="mt-4 space-y-2.5">
+                {["Privacy Policy", "Terms & Conditions", "Refund Policy", "Shipping & Delivery", "Cookie Policy"].map((l) => (
                   <li key={l}>
                     <a href={getLinkHref(l)} className="text-xs text-slate-400 hover:text-white transition-colors duration-150 block">{l}</a>
                   </li>
@@ -2592,11 +2621,13 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <p>© {new Date().getFullYear()} SAP DigiTech Solutions. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <a href="/#services" className="hover:text-slate-300 transition-colors">Services</a>
-            <a href="/products" className="hover:text-slate-300 transition-colors">Products</a>
-            <a href="/careers" className="hover:text-slate-300 transition-colors">Careers</a>
-            <a href="/contact" className="hover:text-slate-300 transition-colors">Contact</a>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a href="/pricing" className="hover:text-slate-300 transition-colors">Pricing</a>
+            <a href="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</a>
+            <a href="/terms" className="hover:text-slate-300 transition-colors">Terms & Conditions</a>
+            <a href="/refund" className="hover:text-slate-300 transition-colors">Refund Policy</a>
+            <a href="/shipping" className="hover:text-slate-300 transition-colors">Shipping & Delivery</a>
+            <a href="/cookies" className="hover:text-slate-300 transition-colors">Cookie Policy</a>
           </div>
         </div>
       </div>
