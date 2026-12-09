@@ -1921,7 +1921,7 @@ pm2 status`,
     id: "whatsapp-crm",
     name: "WhatsApp CRM",
     tagline: "Enterprise Multi-Tenant WhatsApp CRM & AI Automation Engine",
-    url: "https://hashtagscrm.com/",
+    url: "https://chatnexgen.online/",
     demoCredentials: {
       username: "demo@gmail.com",
       password: "Demo@2026",
@@ -1932,7 +1932,7 @@ pm2 status`,
     categoryName: "Conversational AI & WhatsApp CRM",
     categoryGroup: "Operations & Growth",
     heroDesc: "Enterprise Multi-Tenant WhatsApp CRM, AI Automation Engine, and Omnichannel Communication Platform built directly on top of the Official Meta WhatsApp Cloud API for automated sales pipelines and multi-agent support.",
-    detailedDesc: "WhatsApp CRM (HashTags CRM) is an Enterprise Multi-Tenant WhatsApp CRM, AI Automation Engine, and Omnichannel Communication Platform built directly on top of the Official Meta WhatsApp Cloud API. It transforms standard WhatsApp Business communication into an automated sales pipeline, collaborative multi-agent support center, and intelligent scheduling system for businesses across various industries (Healthcare, Clinics, E-commerce, Hotels, Education, and Professional Services).",
+    detailedDesc: "WhatsApp CRM (ChatNexGen) is an Enterprise Multi-Tenant WhatsApp CRM, AI Automation Engine, and Omnichannel Communication Platform built directly on top of the Official Meta WhatsApp Cloud API. It transforms standard WhatsApp Business communication into an automated sales pipeline, collaborative multi-agent support center, and intelligent scheduling system for businesses across various industries (Healthcare, Clinics, E-commerce, Hotels, Education, and Professional Services).",
     techStack: [
       "Next.js 16 (App Router)",
       "React 19.2",
@@ -2121,7 +2121,7 @@ pm2 status`,
     },
     faqs: [
       {
-        q: "What is included with the WhatsApp CRM (HashTags CRM) source code download?",
+        q: "What is included with the WhatsApp CRM (ChatNexGen) source code download?",
         a: "You receive the complete, unminified Next.js App Router frontend, custom Node.js server.js runtime hosting Socket.io, Prisma ORM 5.22 database schemas with MySQL migrations, Meta WhatsApp Cloud API webhooks, shared team inbox, visual Kanban deals pipeline, visual no-code flow builder, Google Gemini AI clinical booking modules, plus the full step-by-step VPS deployment guide and automated deploy.sh script in the download package.",
       },
       {
@@ -2227,9 +2227,9 @@ mysql -u root -p`,
           codeSnippet: {
             language: "sql",
             filename: "MySQL Shell Commands",
-            code: `CREATE DATABASE hashtagscrm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'hashtagstech'@'localhost' IDENTIFIED BY 'StrongPasswordHere@2026';
-GRANT ALL PRIVILEGES ON hashtagscrm.* TO 'hashtagstech'@'localhost';
+            code: `CREATE DATABASE chatnexgen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'chatnexgen'@'localhost' IDENTIFIED BY 'StrongPasswordHere@2026';
+GRANT ALL PRIVILEGES ON chatnexgen.* TO 'chatnexgen'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;`,
           },
@@ -2265,7 +2265,7 @@ npm install`,
 PORT=3002
 NEXT_PUBLIC_SITE_URL=https://crm.yourdomain.com
 NEXT_PUBLIC_SOCKET_URL=https://crm.yourdomain.com
-DATABASE_URL="mysql://hashtagstech:StrongPasswordHere@2026@localhost:3306/hashtagscrm"
+DATABASE_URL="mysql://chatnexgen:StrongPasswordHere@2026@localhost:3306/chatnexgen"
 JWT_SECRET=super_secret_jwt_access_token_key_2026
 JWT_REFRESH_SECRET=super_secret_jwt_refresh_token_key_2026
 ENCRYPTION_KEY=ef0713728e472fa6e970160dddb965d31a3fc736fd9e0515eb684fdfe6f05ddb

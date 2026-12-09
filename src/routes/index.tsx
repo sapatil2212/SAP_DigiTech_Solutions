@@ -1029,7 +1029,7 @@ const initialProjects = [
     category: "WhatsApp Automation",
     ind: "AI WhatsApp Automation",
     tag: "AI WhatsApp Automation Platform",
-    url: "https://hashtagscrm.com/",
+    url: "https://chatnexgen.online/",
     noEmbed: true,
     localImg: "/assets/work/website-preview/whatsapp-automation.png",
     ch: "Businesses losing high-intent leads due to manual WhatsApp response bottlenecks and slow intake workflows.",
@@ -1041,7 +1041,7 @@ const initialProjects = [
     bg: "#F0FDF4",
     border: "border-emerald-100",
     badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-100/50",
-    mock: <WebsiteMockup title="WhatsApp CRM" ind="WhatsApp Automation" url="https://hashtagscrm.com/" localImg="/assets/work/website-preview/whatsapp-automation.png" />
+    mock: <WebsiteMockup title="WhatsApp CRM" ind="WhatsApp Automation" url="https://chatnexgen.online/" localImg="/assets/work/website-preview/whatsapp-automation.png" />
   },
   {
     t: "BrightRetail",
@@ -1285,42 +1285,6 @@ const initialProjects = [
     badgeBg: "bg-amber-50 text-amber-700 border-amber-100/50",
     mock: <WebsiteMockup title="Shree Balaji Lawns" ind="Hotel & Resorts" url="https://shreebalajilawnsandresorts.com/" localImg="/assets/shree-balaji-resort.png" />
   },
-
-  {
-    t: "Aaditya Inn",
-    category: "Web & Design",
-    ind: "Hotel & Resorts",
-    tag: "Resort & Lodging Portal",
-    url: "https://aadityainn.com/",
-    ch: "High checkout abandonment rates and low user trust on room listings.",
-    sol: "Launched a fully responsive hotel portal with interactive maps, amenities checklists, and inquiry widgets.",
-    r: "Live Platform",
-    metrics: ["Instant Inquiry Form", "Interactive Location Map", "Amenities Grid Layout"],
-    g: "from-pink-600 to-rose-500",
-    color: "#E11D48",
-    bg: "#FFF1F2",
-    border: "border-rose-100",
-    badgeBg: "bg-rose-50 text-rose-700 border-rose-100/50",
-    mock: <WebsiteMockup title="Aaditya Inn" ind="Hotel & Resorts" url="https://aadityainn.com/" localImg="/assets/work/website-preview/aaditya.png" />
-  },
-
-  {
-    t: "DL Institute",
-    category: "Web & Design",
-    ind: "Education",
-    tag: "E-Learning & Admission CMS",
-    url: "https://dlinstitute.in/",
-    ch: "Outdated academy site causing high drop-off rates on professional course pages.",
-    sol: "Created an immersive courses catalog page, complete with syllabus download triggers and online registration forms.",
-    r: "Live Platform",
-    metrics: ["Interactive Course Grid", "Syllabus Download Tracking", "Online Application Form"],
-    g: "from-violet-600 to-purple-500",
-    color: "#7B6BF5",
-    bg: "#F5F3FF",
-    border: "border-purple-100",
-    badgeBg: "bg-purple-50 text-purple-700 border-purple-100/50",
-    mock: <WebsiteMockup title="DL Institute" ind="Education" url="https://dlinstitute.in/" localImg="/assets/work/website-preview/dl.png" />
-  },
   {
     t: "Devdut Ayurved",
     category: "Web & Design",
@@ -1372,25 +1336,7 @@ const initialProjects = [
     border: "border-rose-100",
     badgeBg: "bg-rose-50 text-rose-700 border-rose-100/50",
     mock: <WebsiteMockup title="Aries Skin & Health" ind="Skin Care Clinic" url="https://www.ariesskinandhealth.com/" localImg="/assets/work/website-preview/aries.png" />
-  },
-  {
-    t: "My Jungle Trip",
-    category: "Web & Design",
-    ind: "Jungle Safari",
-    tag: "Safari Tour Booking System",
-    url: "https://myjungletrip.in/",
-    ch: "Friction in reserving tiger safaris and jungle tour packages online.",
-    sol: "Created an immersive travel portal showcasing forest zones, package details, and dynamic custom bookings.",
-    r: "Live Platform",
-    metrics: ["Zone Selection Interface", "Dynamic Package Pricing", "Instant Booking confirmation"],
-    g: "from-amber-700 to-yellow-600",
-    color: "#D97706",
-    bg: "#FEF3C7",
-    border: "border-amber-100",
-    badgeBg: "bg-amber-50 text-amber-700 border-amber-100/50",
-    mock: <WebsiteMockup title="My Jungle Trip" ind="Jungle Safari" url="https://myjungletrip.in/" localImg="/assets/work/website-preview/jungletrip.png" />
-  },
-  {
+  },  {
     t: "Vantara Net",
     category: "Web & Design",
     ind: "Hardware Technology",
@@ -1440,31 +1386,13 @@ const initialProjects = [
     border: "border-emerald-100",
     badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-100/50",
     mock: <WebsiteMockup title="Pyramid Agro" ind="Import export CMS System" url="https://www.pyramidagroexports.com" localImg="/assets/work/website-preview/pyramid.png" />
-  },
-  {
-    t: "Zenith Hospitality Services",
-    category: "Web & Design",
-    ind: "Corporate Service Apartments",
-    tag: "Luxury Corporate Lodging CMS",
-    url: "https://zenithhospitalityservices.com/",
-    ch: "Manual email routing for business guests booking service apartments in metropolitan areas.",
-    sol: "Created a premium corporate lodging CMS with listing visual grids, map overlays, and automated booking receipts.",
-    r: "Live Platform",
-    metrics: ["Service Suite Showcase", "B2B Invoice Automation", "Corporate Inquiry Flow"],
-    g: "from-blue-700 to-indigo-600",
-    color: "#1E3A8A",
-    bg: "#EEF2FF",
-    border: "border-blue-100",
-    badgeBg: "bg-blue-50 text-blue-700 border-blue-100/50",
-    mock: <WebsiteMockup title="Zenith Hospitality" ind="Corporate Service Apartments" url="https://zenithhospitalityservices.com/" localImg="/assets/work/website-preview/zenith.png" />
-  },
-  /* -------------------- SaaS Projects -------------------- */
+  },  /* -------------------- SaaS Projects -------------------- */
   {
     t: "WhatsApp CRM",
     category: "SaaS Projects",
     ind: "SaaS",
     tag: "Next-Gen Chatbot Builder",
-    url: "https://hashtagscrm.com/",
+    url: "https://chatnexgen.online/",
     noEmbed: true,
     localImg: "/assets/work/website-preview/whatsapp-automation.png",
     ch: "SaaS builders struggle to configure NLU bots with zero-code interfaces.",
@@ -1476,7 +1404,7 @@ const initialProjects = [
     bg: "#F5F3FF",
     border: "border-purple-100",
     badgeBg: "bg-purple-50 text-purple-700 border-purple-100/50",
-    mock: <WebsiteMockup title="WhatsApp CRM" ind="SaaS" url="https://hashtagscrm.com/" localImg="/assets/work/website-preview/whatsapp-automation.png" />
+    mock: <WebsiteMockup title="WhatsApp CRM" ind="SaaS" url="https://chatnexgen.online/" localImg="/assets/work/website-preview/whatsapp-automation.png" />
   },
   {
     t: "PrimeInbox",
@@ -1511,6 +1439,19 @@ const initialProjects = [
     border: "border-rose-100",
     badgeBg: "bg-rose-50 text-rose-700 border-rose-100/50",
     mock: <WebsiteMockup title="CelebAesthecia" ind="SaaS" url="https://www.celebaesthecia.in/" localImg="/assets/work/website-preview/celeb.png" />
+  },
+  {
+    t: "POULTRIVA",
+    category: "Corporate Websites",
+    ind: "Poultry Nutrition & Agri",
+    tag: "Corporate Website",
+    url: "https://www.poultriva.in/",
+    noEmbed: true,
+    localImg: "/assets/work/website-preview/poultriva.png",
+    ch: "SAGL Life Sciences needed a focused digital presence to present its POULTRIVA brand of poultry feed supplements clearly to poultry industry professionals.",
+    sol: "Designed and developed a clean, information-focused corporate website for the POULTRIVA brand, showcasing the full product portfolio, company credentials, and clear contact pathways.",
+    res: "Professional online presence that communicates product information, intended uses, and business enquiry channels for poultry nutrition professionals and distributors.",
+    mock: <WebsiteMockup title="POULTRIVA" ind="Poultry Nutrition & Agri" url="https://www.poultriva.in/" localImg="/assets/work/website-preview/poultriva.png" />,
   }
 ];
 
